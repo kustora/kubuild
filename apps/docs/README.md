@@ -10,7 +10,7 @@ From the repo root:
 
 ```bash
 pnpm install
-pnpm --filter docs dev      # http://localhost:3001
+pnpm --filter docs dev      # http://localhost:3030
 pnpm --filter docs build    # production build (builds upstream @kubuild/* packages first via turbo)
 pnpm --filter docs typecheck
 pnpm --filter docs lint

@@ -13,6 +13,10 @@ const config = {
     '@kubuild/core',
     '@kubuild/editor',
   ],
+  experimental: {
+    workerThreads: false,
+    cpus: 1,
+  },
 };
 
 export default withMDX(config);
