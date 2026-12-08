@@ -19,6 +19,7 @@ import {
   resolveBaseNodeStyles,
   collectStateStylesCss,
   collectResponsiveStylesCss,
+  styleElementHtml,
   type ResponsiveMode,
 } from './styles.js';
 import { collectAnimationStylesCss } from './animation.js';
@@ -485,12 +486,12 @@ const KubuildRendererComponent: React.FC<KubuildRendererProps> = ({
       <div ref={rootRef} className={`kubuild-canvas-root ${className || ''}`} style={themeStyle}>
         {/* Compiled breakpoint overrides as scoped @media rules — STORA-540 */}
         {responsiveStylesCss ? (
-          <style data-kubuild-responsive-styles>{responsiveStylesCss}</style>
+          <style data-kubuild-responsive-styles dangerouslySetInnerHTML={styleElementHtml(responsiveStylesCss)} />
         ) : null}
         {/* Compiled pseudo-state CSS (:hover/:active/:focus) — STORA-222 */}
-        {stateStylesCss ? <style data-kubuild-state-styles>{stateStylesCss}</style> : null}
+        {stateStylesCss ? <style data-kubuild-state-styles dangerouslySetInnerHTML={styleElementHtml(stateStylesCss)} /> : null}
         {/* Compiled animation & hover micro-interactions CSS — STORA-264 */}
-        {animStylesCss ? <style data-kubuild-animation-styles>{animStylesCss}</style> : null}
+        {animStylesCss ? <style data-kubuild-animation-styles dangerouslySetInnerHTML={styleElementHtml(animStylesCss)} /> : null}
         <NodeRenderer
           node={document.document}
           document={document}

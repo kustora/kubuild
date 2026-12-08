@@ -12,6 +12,7 @@ import {
   resolveBaseNodeStyles,
   collectResponsiveCssRules,
   escapeCssIdentifier,
+  escapeStyleElementContent,
 } from './styles.js';
 import { collectAnimationStylesCss } from './animation.js';
 import { themeToCssDeclarations } from './theme.js';
@@ -698,15 +699,6 @@ ${css}
 ${html}${scripts}
 </body>
 </html>`;
-}
-
-/**
- * Keeps CSS from closing the surrounding `<style>` element. Style values are only screened
- * for `<script` by the schema, so `red</style><img onerror=...>` would otherwise escape it.
- * `<` is never valid in CSS outside a string, and inside one `\\3c ` is the same character.
- */
-function escapeStyleElementContent(css: string): string {
-  return css.replace(/</g, '\\3c ');
 }
 
 /** Keeps JSON / JS from closing the surrounding `<script>` element early. */

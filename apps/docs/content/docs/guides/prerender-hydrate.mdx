@@ -1,0 +1,87 @@
+---
+title: Prerender + Hydrate
+description: Render a published page to HTML once (on publish or on the server), serve it from a CDN, then hydrate it in the browser so countdowns, forms, tabs and custom blocks become interactive.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+The fastest way to serve a published page is HTML that is already rendered: it paints immediately, crawlers read it, and link previews (WhatsApp, Facebook) see the [SEO head tags](/docs/guides/seo-head). Hydration then attaches React to that HTML in the browser, so interactive parts start working without re-rendering the page.
+
+`KubuildRenderer` supports this in **React 18 and React 19**: every component of the default registry, every starter block and the starter page are tested to hydrate without a mismatch, including pages hydrated hours after they were rendered.
+
+## 1. Render on the server
+
+```tsx
+// publish worker / SSR route — run with NODE_ENV=production
+import { renderToString } from 'react-dom/server';
+import { KubuildRenderer } from '@kubuild/renderer';
+import { buildHeadTags } from '@kubuild/core/head';
+import type { ComponentRegistry } from '@kubuild/components';
+import type { PageDocument } from '@kubuild/schema';
+
+export function prerenderPage(
+  doc: PageDocument,
+  ctx: { registry: ComponentRegistry; variables: Record<string, unknown>; resolvedAssets: Record<string, string>; baseUrl: string },
+) {
+  const body = renderToString(
+    <KubuildRenderer document={doc} registry={ctx.registry} context={{ variables: ctx.variables }} mode="runtime" responsive="css" />,
+  );
+  const head = buildHeadTags(doc, { resolvedAssets: ctx.resolvedAssets, baseUrl: ctx.baseUrl });
+
+  return `<!DOCTYPE html>
+<html lang="${head.lang ?? 'en'}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+${head.html}
+<script type="application/json" id="kb-page">${serializeForScript({ doc, variables: ctx.variables })}</script>
+<script type="module" src="/page.js"></script>
+</head>
+<body><div id="kb-root">${body}</div></body>
+</html>`;
+}
+```
+
+- `mode="runtime"` and `responsive="css"`: breakpoints become `@media` rules in the HTML, so the page is laid out correctly before any JavaScript runs.
+- `serializeForScript` must escape `<` (e.g. `JSON.stringify(data).replace(/</g, '\\u003c')`) so document text can't close the `<script>` element.
+
+## 2. Hydrate in the browser
+
+```tsx
+// page.js — a small bundle: React, @kubuild/renderer and your registry, no editor
+import { hydrateRoot } from 'react-dom/client';
+import { KubuildRenderer } from '@kubuild/renderer';
+import { registry } from './registry';
+
+const { doc, variables } = JSON.parse(document.getElementById('kb-page')!.textContent!);
+
+hydrateRoot(
+  document.getElementById('kb-root')!,
+  <KubuildRenderer document={doc} registry={registry} context={{ variables }} mode="runtime" responsive="css" />,
+  { onRecoverableError: (error) => reportToMonitoring(error) },
+);
+```
+
+## What must be identical on both sides
+
+| Input | Why |
+| :--- | :--- |
+| The document | The exact JSON that was rendered — ship it with the page, don't refetch a newer version. |
+| `registry` | Same component types and renderers (including your custom blocks). |
+| `context.variables`, `context.theme` | Bindings like `{{ product.price }}` and theme tokens are rendered into the HTML. |
+| `mode`, `responsive`, `viewport` | Change the markup. Use `mode="runtime" responsive="css"` and no `viewport`. |
+
+Host-only runtime options that don't change the first render — `actionRegistry`, `tracking.relayUrl`, `onFormSubmit`, `assetProvider` — may be added on the client only.
+
+## Writing hydration-safe custom components
+
+Custom renderers ([custom components](/docs/guides/custom-components)) run on both sides, so their **first render** must be a pure function of their props:
+
+- No `Date.now()`, `Math.random()`, `typeof window` / `localStorage` / `matchMedia` branches in render. Read those in `useEffect` and update state afterwards — the built-in countdown renders the full duration (or a placeholder) first, then starts ticking in an effect.
+- Use `useId()` for generated ids, never counters or random strings.
+- Fetch live data (prices, stock) in an effect; render the values from the document or `variables` first.
+- `useRenderMode()` is `'runtime'` on both sides of a published page.
+
+<Callout type="warn" title="Render with NODE_ENV=production">
+  When a custom component throws during `renderToString`, KUBUILD renders a `Suspense` fallback for just that block and the browser renders it instead, so the rest of the page still ships. React's **development** build embeds the error message and stack trace in that fallback's HTML. Production builds don't. `renderToString` has no `onError`; to log failing blocks while prerendering, use `renderToPipeableStream` / `prerenderToNodeStream` with `onError`.
+</Callout>

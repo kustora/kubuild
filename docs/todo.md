@@ -1968,14 +1968,14 @@ Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: N
 
 | Epic Key | Epic Name | Package Target | Task | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **EPIC-66** | Halaman Publik: SEO & SSR | `@kubuild/schema`, `@kubuild/core`, `@kubuild/renderer`, `@kubuild/editor` | STORA-663 – STORA-667 | 2/5 Done |
+| **EPIC-66** | Halaman Publik: SEO & SSR | `@kubuild/schema`, `@kubuild/core`, `@kubuild/renderer`, `@kubuild/editor` | STORA-663 – STORA-667 | 3/5 Done |
 | **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | STORA-668 – STORA-670 | 2/3 Done |
 | **EPIC-68** | Embedding di Host (Vite + Tailwind v4) | `@kubuild/editor`, `apps/docs` | STORA-671 – STORA-673 | 0/3 Done |
 | **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | STORA-674 | 0/1 Done |
 | **EPIC-70** | Editor UX untuk Host (tema, kanvas, aksi di editor) | `@kubuild/editor`, `@kubuild/renderer` | STORA-675 – STORA-677 | 2/3 Done |
 | **EPIC-71** | Interaksi tanpa kode (rumus, kalkulator, kuis, kode tersandbox) | `@kubuild/core`, `@kubuild/components`, `@kubuild/renderer`, `@kubuild/editor` | STORA-678 – STORA-681 | 0/4 Done |
 
-Ringkasan status: **6 Done** (STORA-663, STORA-664, STORA-668, STORA-670, STORA-676, STORA-677), **0 In Progress**, **13 To Do** (total 19). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
+Ringkasan status: **7 Done** (STORA-663, STORA-664, STORA-665, STORA-668, STORA-670, STORA-676, STORA-677), **0 In Progress**, **12 To Do** (total 19). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
 
 ---
 

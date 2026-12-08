@@ -5,7 +5,7 @@
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
 **Key Convention:** `STORA-663` s/d `STORA-681`
-**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670, STORA-676, STORA-677 Done, sisanya To Do
+**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-665, STORA-670, STORA-676, STORA-677 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -110,7 +110,7 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
 - **Description:** Host prerender dengan `renderToString` lalu `hydrateRoot` di browser. Saat ini hanya `renderToString` yang dites; belum ada tes hydration. Tambah suite yang me-render setiap komponen bawaan (fixture registry-coverage) di server, lalu hydrate di jsdom, dan gagal bila ada peringatan mismatch. Perbaiki temuan (id non-deterministik, `Date.now()`/`Math.random()` di render awal, `typeof window` bercabang). Countdown sudah deterministik (`renderers/conversion/countdown.tsx:226-235`); jadikan polanya pedoman.
   CI belum punya matrix React: `.github/workflows/ci.yml` tidak punya matrix, dan devDependency hanya `react ^19.3.0`. Setup matrix (override `react`/`react-dom` ke 18 via pnpm per job) termasuk scope tiket ini.
 - **Priority:** High
-- **Status:** To Do
+- **Status:** Done (2026-12-08). `renderer/tests/hydration.test.tsx`: semua tipe registry default (dibungkus parent sah, mis. table-cell → table-row → table), semua starter block, starter page, varian (countdown evergreen/fixed lewat/belum dengan hydrate 3 jam kemudian, tabs/accordion/carousel/rating non-default, style responsif + hover + animasi + tema, binding variabel, form) + kontrol harness + keamanan `<style>`. React 19 bersih dari awal; **React 18 menemukan 22 kegagalan**: server React 18 meng-escape teks `<style>` (`"` → `&quot;`) sehingga CSS responsif/state/animasi rusak sebelum hydrate dan hydration mengganti seluruh halaman. Fix: semua `<style>` lewat `dangerouslySetInnerHTML` + `escapeStyleElementContent` (`styleElementHtml`). Diverifikasi lokal dengan react@18.3.1 (663/663). CI: job baru `renderer-react-18`. Guide `apps/docs/.../guides/prerender-hydrate.mdx`. Catatan: dengan `@types/react@18`, `toast-container.tsx:85` gagal typecheck (tipe lucide, sudah ada sebelumnya) — CI React 18 hanya menjalankan tes.
 - **Package:** `@kubuild/renderer`, CI
 - **Dependencies:** STORA-670 (renderer kustom di-mount sebagai elemen React)
 - **Acceptance Criteria:**

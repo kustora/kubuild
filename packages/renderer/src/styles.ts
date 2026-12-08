@@ -295,6 +295,26 @@ function escapeCssValue(value: unknown): string {
 }
 
 /**
+ * Keeps CSS from closing the surrounding `<style>` element. Style values are only screened
+ * for `<script` by the schema, so `red</style><img onerror=...>` would otherwise escape it.
+ * `<` is never valid in CSS outside a string, and inside one `\\3c ` is the same character.
+ */
+export function escapeStyleElementContent(css: string): string {
+  return css.replace(/</g, '\\3c ');
+}
+
+/**
+ * `dangerouslySetInnerHTML` for a rendered `<style>` element (STORA-665). Text children of
+ * `<style>` are HTML-escaped by React 18's server renderer (`"` → `&quot;`, `>` → `&gt;`),
+ * but browsers read `<style>` content raw — so selectors like `[data-kubuild-node="x"]`
+ * broke on prerendered pages and hydration replaced the whole page. Raw, `<`-escaped CSS
+ * renders identically on the server and the client in React 18 and 19.
+ */
+export function styleElementHtml(css: string): { __html: string } {
+  return { __html: escapeStyleElementContent(css) };
+}
+
+/**
  * Escapes a node id for a CSS class selector (`.kb-node-<id>`) or a quoted attribute
  * selector. Node ids are untrusted document data. Every ASCII character outside
  * `[A-Za-z0-9_-]` becomes a hex escape (`\\3c `), so the result can't close the selector,

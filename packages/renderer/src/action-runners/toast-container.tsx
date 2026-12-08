@@ -8,6 +8,20 @@ import {
   type ToastManager as ToastManagerClass,
 } from './toast-manager.js';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { styleElementHtml } from '../styles.js';
+
+const TOAST_KEYFRAMES = `
+        @keyframes kubuildToastIn {
+          from {
+            opacity: 0;
+            transform: translateY(-8px) scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+`;
 
 export interface ToastContainerProps {
   manager?: ToastManagerClass;
@@ -220,18 +234,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
 
   return (
     <>
-      <style>{`
-        @keyframes kubuildToastIn {
-          from {
-            opacity: 0;
-            transform: translateY(-8px) scale(0.96);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-      `}</style>
+      <style dangerouslySetInnerHTML={styleElementHtml(TOAST_KEYFRAMES)} />
       {(Object.entries(groupedToasts) as [ToastPosition, ToastItem[]][]).map(([pos, items]) => {
         if (!items || items.length === 0) return null;
         const visibleItems = items.slice(-maxVisible);

@@ -40,3 +40,40 @@ jobs:
 
       - name: Run Monorepo Build
         run: pnpm run build
+
+  renderer-react-18:
+    # STORA-665: KUBUILD supports React >=18. The main job runs React 19 (the workspace
+    # version); this one runs the renderer suite — including the prerender + hydrate tests —
+    # against React 18, whose server renderer behaves differently (e.g. it escaped <style>
+    # text and broke hydration of responsive CSS).
+    name: Renderer tests (React 18)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9.15.4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build renderer dependencies
+        run: pnpm turbo run build --filter=@kubuild/renderer^...
+
+      - name: Switch the renderer to React 18
+        run: pnpm add -D react@18.3.1 react-dom@18.3.1 --filter @kubuild/renderer
+
+      - name: Run renderer tests on React 18
+        run: |
+          pnpm --filter @kubuild/renderer exec node -e "const v=require('react/package.json').version; if(!v.startsWith('18.')) { console.error('expected React 18, got ' + v); process.exit(1); } console.log('React ' + v)"
+          pnpm --filter @kubuild/renderer exec vitest run

@@ -11,6 +11,7 @@ import { useFormRuntime, type FormFieldBindingInput } from '../form-context.js';
 import { executeNodeActions } from '../action-dispatcher.js';
 import type { RenderContext, Diagnostic } from '../render-context.js';
 import { EditableText } from './editable-text.js';
+import { styleElementHtml } from '../styles.js';
 import { RadioGroupContext, type RadioGroupContextValue } from './radio-group-context.js';
 import { handleFormButtonClick } from './form-nodes.js';
 import { toPascalCase } from './media-utils.js';
@@ -669,7 +670,7 @@ export const FormButtonSubmitNode: React.FC<FormButtonSubmitNodeProps> = ({
     >
       {isBusy && showSpinner ? (
         <>
-          <style>{SPINNER_KEYFRAMES}</style>
+          <style dangerouslySetInnerHTML={styleElementHtml(SPINNER_KEYFRAMES)} />
           <Loader2
             size={16}
             aria-hidden="true"

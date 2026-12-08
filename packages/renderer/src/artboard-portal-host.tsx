@@ -10,7 +10,7 @@ import {
   resolveResponsiveMode,
   type KubuildRendererProps,
 } from './renderer.js';
-import { collectResponsiveStylesCss, type ResponsiveMode } from './styles.js';
+import { collectResponsiveStylesCss, styleElementHtml, type ResponsiveMode } from './styles.js';
 import { resolveRuntimeTheme, themeToCssProperties } from './theme.js';
 
 export interface ArtboardPortalHostProps {
@@ -141,7 +141,7 @@ export const ArtboardPortalHost: React.FC<ArtboardPortalHostProps> = ({
             style={{ pointerEvents: 'auto', ...themeToCssProperties(resolveRuntimeTheme(artboard.document, context)) }}
           >
             {responsiveCss ? (
-              <style data-kubuild-responsive-styles>{responsiveCss}</style>
+              <style data-kubuild-responsive-styles dangerouslySetInnerHTML={styleElementHtml(responsiveCss)} />
             ) : null}
             <NodeRenderer
               node={contentNode}

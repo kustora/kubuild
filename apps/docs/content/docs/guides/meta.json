@@ -15,6 +15,7 @@
     "export-import",
     "static-html-export",
     "seo-head",
+    "prerender-hydrate",
     "html-import"
   ],
   "defaultOpen": true
