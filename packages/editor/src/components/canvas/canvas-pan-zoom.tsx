@@ -229,6 +229,54 @@ export const CanvasZoomToolbar: React.FC<CanvasZoomToolbarProps> = ({
   );
 };
 
+/**
+ * How the canvas moves (STORA-676). `'free'` is the Figma-style infinite canvas: pan in any
+ * direction with the wheel, hand tool, held Space or middle-click. `'scroll'` behaves like a
+ * web page editor: the page stays centered and only scrolls vertically, within its bounds.
+ */
+export type CanvasNavigation = 'free' | 'scroll';
+
+export type PanPoint = { x: number; y: number };
+
+export interface ScrollViewportBounds {
+  containerWidth: number;
+  containerHeight: number;
+  /** Artboard (page) width in unscaled canvas px. */
+  contentWidth: number;
+  /** Artboard height including its header, in unscaled canvas px. */
+  contentHeight: number;
+  /** Where the artboard starts on the canvas surface (unscaled px). */
+  offsetX: number;
+  offsetY: number;
+  /** Empty space kept below the artboard when scrolled to the bottom (unscaled px). */
+  bottomPadding: number;
+}
+
+/** Screen margin kept on each side of the page when fitting it to a narrow canvas. */
+export const SCROLL_FIT_MARGIN = 24;
+const SCROLL_MIN_ZOOM = 0.1;
+
+/** Zoom at which the page fits the canvas width; never above 100%. */
+export function computeScrollFitZoom(containerWidth: number, contentWidth: number): number {
+  if (containerWidth <= 0 || contentWidth <= 0) return 1;
+  const fit = (containerWidth - SCROLL_FIT_MARGIN * 2) / contentWidth;
+  return Math.max(SCROLL_MIN_ZOOM, Math.min(1, Math.floor(fit * 100) / 100));
+}
+
+/**
+ * Pan for `'scroll'` navigation: horizontally centered on the page, vertically between the
+ * top of the surface and the bottom of the page. A page shorter than the canvas stays at top.
+ */
+export function constrainScrollPan(pan: PanPoint, zoom: number, bounds: ScrollViewportBounds): PanPoint {
+  const { containerWidth, containerHeight, contentWidth, contentHeight, offsetX, offsetY, bottomPadding } = bounds;
+  if (containerWidth <= 0 || containerHeight <= 0) return pan;
+  const x = Math.round(containerWidth / 2 - (offsetX + contentWidth / 2) * zoom);
+  const contentBottom = (offsetY + contentHeight + bottomPadding) * zoom;
+  const minY = Math.min(0, Math.round(containerHeight - contentBottom));
+  const y = Math.max(minY, Math.min(0, Math.round(pan.y)));
+  return x === pan.x && y === pan.y ? pan : { x, y };
+}
+
 export interface UseCanvasPanZoomOptions {
   containerRef: React.RefObject<HTMLElement | null>;
   enabled?: boolean;
@@ -238,6 +286,18 @@ export interface UseCanvasPanZoomOptions {
    * effects need.
    */
   wheelEnabled?: boolean;
+  /**
+   * `'scroll'` (STORA-676): vertical wheel/drag only, no hand tool, Space or middle-click
+   * panning. Pair it with `constrainPan` to keep the page in view. Default `'free'`.
+   */
+  navigation?: CanvasNavigation;
+  /** Cmd/Ctrl+wheel and pinch zoom. Default true. */
+  allowZoom?: boolean;
+  /**
+   * Applied to every pan update (gestures and `setPan`), and again whenever the function
+   * itself changes, e.g. after the canvas or page is resized.
+   */
+  constrainPan?: (pan: PanPoint, zoom: number) => PanPoint;
 }
 
 /**
@@ -247,9 +307,28 @@ export function useCanvasPanZoom({
   containerRef,
   enabled = true,
   wheelEnabled = false,
+  navigation = 'free',
+  allowZoom = true,
+  constrainPan,
 }: UseCanvasPanZoomOptions) {
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isScroll = navigation === 'scroll';
+  const [rawPan, setRawPan] = useState<PanPoint>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number>(1.0);
+
+  const constrainRef = useRef(constrainPan);
+  constrainRef.current = constrainPan;
+  const constrain = useCallback(
+    (next: PanPoint, atZoom: number): PanPoint => (constrainRef.current ? constrainRef.current(next, atZoom) : next),
+    [],
+  );
+  // Every pan update goes through the constraint, so a gesture can never leave the bounds.
+  const setPan = useCallback(
+    (next: PanPoint | ((prev: PanPoint) => PanPoint)) => {
+      setRawPan((prev) => constrain(typeof next === 'function' ? next(prev) : next, zoomRef.current));
+    },
+    [constrain],
+  );
+  const pan = rawPan;
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [isSpacePressed, setIsSpacePressed] = useState<boolean>(false);
   const [toolMode, setToolMode] = useState<'select' | 'hand'>('select');
@@ -269,9 +348,15 @@ export function useCanvasPanZoom({
   const dragStartRef = useRef<{ startX: number; startY: number; initialPanX: number; initialPanY: number } | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
 
-  // Keyboard Space listener for Pan mode + H/V shortcuts (STORA-130)
+  // Re-apply the constraint when it or the zoom changes (canvas/page resized, zoomed).
   useEffect(() => {
-    if (!enabled) return;
+    setRawPan((prev) => constrain(prev, zoom));
+  }, [constrain, constrainPan, zoom]);
+
+  // Keyboard Space listener for Pan mode + H/V shortcuts (STORA-130). Scroll navigation has no
+  // free panning, so neither the hand tool nor held Space apply there.
+  useEffect(() => {
+    if (!enabled || isScroll) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -299,7 +384,7 @@ export function useCanvasPanZoom({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [enabled]);
+  }, [enabled, isScroll]);
 
   // Wheel listener for Zoom (Cmd/Ctrl + Wheel or Pinch) & Pan (Trackpad two-finger swipe or standard mouse wheel)
   useEffect(() => {
@@ -310,6 +395,7 @@ export function useCanvasPanZoom({
       // 1. Zoom with Cmd / Ctrl or pinch gesture (ctrlKey is true on trackpad pinch)
       if (e.metaKey || e.ctrlKey) {
         e.preventDefault();
+        if (!allowZoom) return;
         const rect = container.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
         const mouseY = e.clientY - rect.top;
@@ -325,14 +411,16 @@ export function useCanvasPanZoom({
           const newPanX = mouseX - (mouseX - currentPan.x) * (nextZoom / currentZoom);
           const newPanY = mouseY - (mouseY - currentPan.y) * (nextZoom / currentZoom);
 
+          zoomRef.current = nextZoom;
           setZoom(nextZoom);
           setPan({ x: Math.round(newPanX), y: Math.round(newPanY) });
         }
       } else {
-        // 2. Pan with Trackpad two-finger swipe or mouse wheel (Figma style)
+        // 2. Pan with Trackpad two-finger swipe or mouse wheel (Figma style); scroll
+        // navigation only moves vertically.
         e.preventDefault();
-        const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
-        const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+        const dx = isScroll ? 0 : e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+        const dy = isScroll ? e.deltaY : e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
         setPan((prev) => ({
           x: Math.round(prev.x - dx),
           y: Math.round(prev.y - dy),
@@ -342,7 +430,7 @@ export function useCanvasPanZoom({
 
     container.addEventListener('wheel', onWheel, { passive: false });
     return () => container.removeEventListener('wheel', onWheel);
-  }, [containerRef, enabled, wheelEnabled]);
+  }, [containerRef, enabled, wheelEnabled, allowZoom, isScroll, setPan]);
 
   const rafPanRef = useRef<number | null>(null);
   const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
@@ -393,7 +481,7 @@ export function useCanvasPanZoom({
         const t2 = e.touches[1];
         const currentDistance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
         const scale = currentDistance / touchStartDistance;
-        const nextZoom = clampZoom(touchStartZoom * scale);
+        const nextZoom = allowZoom ? clampZoom(touchStartZoom * scale) : touchStartZoom;
 
         const currentMidX = (t1.clientX + t2.clientX) / 2;
         const currentMidY = (t1.clientY + t2.clientY) / 2;
@@ -402,15 +490,17 @@ export function useCanvasPanZoom({
         const midContainerX = touchStartMid.x - rect.left;
         const midContainerY = touchStartMid.y - rect.top;
 
-        const newPanX =
-          midContainerX - (midContainerX - touchStartPan.x) * (nextZoom / touchStartZoom) +
-          (currentMidX - touchStartMid.x);
+        const newPanX = isScroll
+          ? touchStartPan.x
+          : midContainerX - (midContainerX - touchStartPan.x) * (nextZoom / touchStartZoom) +
+            (currentMidX - touchStartMid.x);
         const newPanY =
           midContainerY - (midContainerY - touchStartPan.y) * (nextZoom / touchStartZoom) +
           (currentMidY - touchStartMid.y);
 
         if (rafPanRef.current === null) {
           rafPanRef.current = requestAnimationFrame(() => {
+            zoomRef.current = nextZoom;
             setZoom(nextZoom);
             setPan({ x: Math.round(newPanX), y: Math.round(newPanY) });
             rafPanRef.current = null;
@@ -438,7 +528,7 @@ export function useCanvasPanZoom({
       container.removeEventListener('touchend', onTouchEnd);
       container.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [containerRef, enabled]);
+  }, [containerRef, enabled, allowZoom, isScroll, setPan]);
 
   // Pointer event handlers for panning
   const handlePointerDown = useCallback(
@@ -450,9 +540,10 @@ export function useCanvasPanZoom({
       // never hijack or restart the single-finger drag baseline — the two-finger
       // pinch effect above takes over once a second touch is detected.
       if (isTouch && e.isPrimary === false) return;
-      const isMiddleClick = e.button === 1;
-      const isSpacePan = isSpacePressedRef.current && e.button === 0;
-      const isHandMode = toolModeRef.current === 'hand' && (e.button === 0 || isTouch);
+      // Scroll navigation: only drag-to-scroll on the canvas background / by touch (forcePan).
+      const isMiddleClick = !isScroll && e.button === 1;
+      const isSpacePan = !isScroll && isSpacePressedRef.current && e.button === 0;
+      const isHandMode = !isScroll && toolModeRef.current === 'hand' && (e.button === 0 || isTouch);
 
       if (forcePan || isMiddleClick || isSpacePan || isHandMode) {
         e.preventDefault();
@@ -467,7 +558,7 @@ export function useCanvasPanZoom({
         };
       }
     },
-    [enabled],
+    [enabled, isScroll],
   );
 
   const handlePointerMove = useCallback((e: PointerEvent) => {
@@ -475,7 +566,7 @@ export function useCanvasPanZoom({
     if (!drag) return;
     if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
 
-    const deltaX = e.clientX - drag.startX;
+    const deltaX = isScroll ? 0 : e.clientX - drag.startX;
     const deltaY = e.clientY - drag.startY;
 
     pendingPanRef.current = {
@@ -491,7 +582,7 @@ export function useCanvasPanZoom({
         rafPanRef.current = null;
       });
     }
-  }, []);
+  }, [isScroll, setPan]);
 
   const handlePointerUp = useCallback((e: PointerEvent) => {
     if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
@@ -508,7 +599,7 @@ export function useCanvasPanZoom({
       dragStartRef.current = null;
       setIsPanning(false);
     }
-  }, []);
+  }, [setPan]);
 
   useEffect(() => {
     if (isPanning) {
@@ -526,14 +617,16 @@ export function useCanvasPanZoom({
   }, [isPanning, handlePointerMove, handlePointerUp]);
 
   const resetPanZoom = useCallback(() => {
-    setPan({ x: 0, y: 0 });
+    zoomRef.current = 1.0;
     setZoom(1.0);
-  }, []);
+    setPan({ x: 0, y: 0 });
+  }, [setPan]);
 
   const fitPanZoom = useCallback(() => {
-    setPan({ x: 0, y: 0 });
+    zoomRef.current = 1.0;
     setZoom(1.0);
-  }, []);
+    setPan({ x: 0, y: 0 });
+  }, [setPan]);
 
   const cursorStyle = isPanning
     ? 'grabbing'

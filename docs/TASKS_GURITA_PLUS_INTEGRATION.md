@@ -4,8 +4,8 @@
 **Codename:** BUILDER-01
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
-**Key Convention:** `STORA-663` s/d `STORA-674`
-**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670 Done, sisanya To Do
+**Key Convention:** `STORA-663` s/d `STORA-677`
+**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670, STORA-676 Done, sisanya To Do (STORA-677 bug prioritas tertinggi)
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -49,6 +49,7 @@ Model produk/varian, keranjang, order, pembayaran, ongkir, penyimpanan dokumen, 
 | **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | 3 Tasks |
 | **EPIC-68** | Embedding di Host (Vite + Tailwind v4, paket di-link) | `@kubuild/editor`, `docs/` | 3 Tasks |
 | **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | 1 Task |
+| **EPIC-70** | Editor UX untuk Host (tema, kanvas, aksi di editor) | `@kubuild/editor`, `@kubuild/renderer` | 3 Tasks |
 
 ## Urutan Pengerjaan yang Disarankan
 
@@ -256,6 +257,54 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
 - **Acceptance Criteria:**
   - Docs menyebut "Tailwind v4 + `@source` ke `@kubuild/editor/dist`" sebagai syarat (atau CSS prebuilt sebagai alternatif).
   - Bila CSS prebuilt dibuat: tidak ada selector global di luar root editor (dites), dan ukurannya dilaporkan.
+
+---
+
+# Epic 70 — Editor UX untuk Host
+
+Ditambahkan 2026-12-08 dari diskusi integrasi Gurita+: tampilan editor harus mengikuti design system host, kanvas seller tidak boleh "hilang" karena tergeser, dan klik di kanvas tidak boleh menjalankan aksi halaman.
+
+### STORA-675
+- **Epic:** Editor UX untuk Host
+- **Task Key:** STORA-675
+- **Type:** Story
+- **Summary:** Token tema UI editor (`--kb-ui-*`) + mode gelap
+- **Description:** Editor memakai ±3.400 class warna Tailwind langsung (`slate-*` 2.098, `blue-*` 769, `emerald`/`red`/`amber` ±490) di 51 file plus 92 hex inline, tanpa variabel CSS dan tanpa `dark:`. Host (Gurita+: `--bg`, `--card`, `--tx`, `--brand` merah, `--grn`/`--amb`/`--sky`/`--ind`, Inter, `.dark`/`[data-theme=dark]`) tidak bisa menyesuaikan tampilan selain menimpa palet Tailwind secara tambal sulam. Ganti dengan token semantik: `--kb-ui-bg`, `--kb-ui-surface`, `--kb-ui-surface-muted`, `--kb-ui-border`, `--kb-ui-fg`, `--kb-ui-fg-muted`, `--kb-ui-accent`, `--kb-ui-accent-fg`, `--kb-ui-selection` (terpisah dari accent: outline seleksi kanvas), `--kb-ui-danger`/`success`/`warning`, `--kb-ui-radius`, `--kb-ui-font`. Default = tampilan sekarang. Root editor diberi `data-kubuild-editor`; mode gelap lewat `[data-theme=dark]` / `.dark` di ancestor.
+- **Priority:** High
+- **Status:** To Do
+- **Package:** `@kubuild/editor`, `apps/docs`
+- **Dependencies:** Sejalan STORA-673 (CSS editor prebuilt)
+- **Acceptance Criteria:**
+  - Codemod class warna → utilitas token; hex inline (overlay kanvas, picker, action builder) ikut token. Sisa warna literal hanya untuk konten dokumen (bukan chrome).
+  - Tanpa override, tampilan identik (cek screenshot panel utama sebelum/sesudah).
+  - Contoh tema host di playground (`?theme=gurita`) + mode gelap.
+  - Docs: daftar token + contoh pemetaan dari design system host.
+
+### STORA-676
+- **Epic:** Editor UX untuk Host
+- **Task Key:** STORA-676
+- **Type:** Story
+- **Summary:** Navigasi kanvas `'scroll'` (gaya editor web) selain `'free'` (gaya Figma)
+- **Description:** Pan/zoom kanvas selalu aktif di mode edit (`canvas.tsx`, `useCanvasPanZoom({ enabled: !previewMode })`) tanpa opsi host. Untuk seller, kanvas tak terbatas membuat halaman mudah "hilang". Tambah `config.canvas.navigation: 'free' | 'scroll'` + `allowZoom`.
+- **Priority:** High
+- **Status:** Done (2026-12-08). `navigation: 'scroll'`: hanya halaman aktif (atau artboard komponen yang sedang diedit), posisi tetap di tengah, scroll vertikal saja dan berhenti di atas/bawah halaman (`constrainScrollPan`, tinggi diukur `ResizeObserver`), drag latar/sentuh ikut scroll vertikal, hand tool / Space / klik tengah / shortcut H-V / drag artboard mati, tanpa dot-grid. Zoom default mati dan halaman di-fit ke lebar kanvas bila lebih lebar (`computeScrollFitZoom`, maks 100%); `allowZoom: true` mengembalikan toolbar zoom (tanpa tombol hand). Root kanvas punya `data-canvas-navigation`. Diuji juga di browser (playground `?canvas=scroll`, `&zoom=1`).
+- **Package:** `@kubuild/editor`
+- **Dependencies:** None
+
+### STORA-677
+- **Epic:** Editor UX untuk Host
+- **Task Key:** STORA-677
+- **Type:** Bug
+- **Summary:** Klik elemen di kanvas editor menjalankan action pipeline (mis. `navigate`) dan membuka halaman lain
+- **Description:** Ditemukan saat uji STORA-676 (berlaku juga di mode `'free'`): di playground, klik tombol "Get Started" di kanvas editor langsung pindah ke `/docs` — perubahan yang belum disimpan bisa hilang. `NodeRenderer.handleClick` (`packages/renderer/src/renderer.tsx:170`) memanggil `executeNodeActions` untuk trigger `click` tanpa cek `mode`; aksi lama (`props.action`) sudah dibatasi `allowBuiltinHandlers: mode !== 'editor'`, pipeline modern belum. Sebagian aksi mungkin memang sengaja jalan di editor (buka/tutup modal agar trigger terlihat reaktif), jadi yang perlu dicegah minimal aksi yang keluar dari editor: `navigate`, `api_request`, submit form, `track_event`, `copy_clipboard`.
+- **Priority:** Highest
+- **Status:** To Do
+- **Package:** `@kubuild/renderer`
+- **Dependencies:** None
+- **Acceptance Criteria:**
+  - Di `mode="editor"`, klik tidak pernah memicu navigasi, request jaringan, pixel, atau clipboard; aksi state lokal (modal/collapsible) tetap sesuai perilaku yang disengaja.
+  - Action Debugger tetap mencatat aksi yang dilewati (supaya penulis tahu aksinya ada).
+  - Tes regresi dengan pipeline `navigate` di editor vs runtime.
 
 ---
 

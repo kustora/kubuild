@@ -133,6 +133,19 @@ export interface EditorCanvasConfig {
   showBreadcrumbs?: boolean;
   /** Display floating action badges on selected node. Default: true */
   showFloatingBadges?: boolean;
+  /**
+   * How the canvas moves (STORA-676). `'free'` (default): Figma-style infinite canvas with
+   * pan in any direction, hand tool, Space/middle-click drag and every page side by side.
+   * `'scroll'`: a web-page editor — only the active page (or the component artboard being
+   * edited) is shown, centered, scrolling vertically within its bounds; no hand tool, no
+   * artboard dragging.
+   */
+  navigation?: 'free' | 'scroll';
+  /**
+   * Zoom controls (toolbar, Cmd/Ctrl+wheel, pinch). Default: true for `'free'`, false for
+   * `'scroll'`, where the page is instead fitted to the canvas width when it is wider.
+   */
+  allowZoom?: boolean;
 }
 
 export interface EditorInspectorConfig {
@@ -196,6 +209,8 @@ export interface ResolvedEditorConfig {
   canvas: {
     showBreadcrumbs: boolean;
     showFloatingBadges: boolean;
+    navigation: 'free' | 'scroll';
+    allowZoom: boolean;
   };
   inspector: {
     enabled: boolean;
@@ -279,6 +294,8 @@ export function resolveEditorConfig(
     canvas: {
       showBreadcrumbs: canvasCfg.showBreadcrumbs ?? !isSimple,
       showFloatingBadges: canvasCfg.showFloatingBadges ?? true,
+      navigation: canvasCfg.navigation ?? 'free',
+      allowZoom: canvasCfg.allowZoom ?? (canvasCfg.navigation ?? 'free') === 'free',
     },
     inspector: {
       enabled: inspectorEnabled,

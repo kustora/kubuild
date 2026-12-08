@@ -478,6 +478,24 @@ Canvas navigation operates smoothly at 60 FPS using GPU hardware-accelerated CSS
 - **Pan Tool:** Hold <kbd>Space</kbd> + click and drag anywhere on the canvas, or click-drag using the Middle Mouse Button. You can also press <kbd>H</kbd> to activate the persistent Hand tool.
 - **Zoom Tool:** Hold <kbd>Cmd</kbd> / <kbd>Ctrl</kbd> + scroll mouse wheel, or use the zoom toolbar presets (`50%`, `75%`, `100%`, `150%`, or `Fit to Screen`). Press <kbd>V</kbd> to switch back to the Selection tool.
 
+#### Web-page style canvas (`navigation: 'scroll'`)
+
+The free, Figma-style canvas suits designers. For hosts whose users just edit a page (e.g. sellers building a sales page), switch the canvas to scroll navigation:
+
+```tsx
+<KubuildEditor config={{ canvas: { navigation: 'scroll' } }} />
+```
+
+| | `'free'` (default) | `'scroll'` |
+| :--- | :--- | :--- |
+| Artboards | Every page and detached component side by side, freely positioned | Only the active page — or the component artboard being edited — at a fixed spot |
+| Movement | Pan in any direction (wheel, hand tool, <kbd>Space</kbd>/middle-click drag) | Vertical scroll only, stopping at the top and bottom of the page; dragging the empty canvas or touch scrolls too |
+| Hand tool, <kbd>H</kbd> / <kbd>V</kbd>, artboard dragging | On | Off |
+| Zoom | Toolbar, <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+wheel, pinch | Off by default: the page is fitted to the canvas width when wider (never above 100%). `allowZoom: true` brings the zoom controls back |
+| Background | Dot grid | Plain |
+
+The canvas root carries `data-canvas-navigation="free" | "scroll"` for host styling.
+
 ---
 
 ## Dual-Mode Progressive Disclosure: Simple vs Advance

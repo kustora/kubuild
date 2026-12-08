@@ -1964,7 +1964,7 @@ Ringkasan status: **9 Done**, **0 In Progress**, **3 To Do** (total 12).
 
 # Phase 13 — Gurita+ Integration (Sales Page + Checkout)
 
-Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA, Tailwind v4, halaman publik di-prerender saat terbit lalu di-hydrate), 2026-12-02. Epic `EPIC-66` s/d `EPIC-69`, key `STORA-663` s/d `STORA-674`. Detail task, AC, dan urutan pengerjaan ada di **`docs/TASKS_GURITA_PLUS_INTEGRATION.md`**; tidak diduplikasi di sini.
+Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA, Tailwind v4, halaman publik di-prerender saat terbit lalu di-hydrate), 2026-12-02. Epic `EPIC-66` s/d `EPIC-70`, key `STORA-663` s/d `STORA-677`. Detail task, AC, dan urutan pengerjaan ada di **`docs/TASKS_GURITA_PLUS_INTEGRATION.md`**; tidak diduplikasi di sini.
 
 | Epic Key | Epic Name | Package Target | Task | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -1972,8 +1972,9 @@ Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: N
 | **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | STORA-668 – STORA-670 | 2/3 Done |
 | **EPIC-68** | Embedding di Host (Vite + Tailwind v4) | `@kubuild/editor`, `apps/docs` | STORA-671 – STORA-673 | 0/3 Done |
 | **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | STORA-674 | 0/1 Done |
+| **EPIC-70** | Editor UX untuk Host (tema, kanvas, aksi di editor) | `@kubuild/editor`, `@kubuild/renderer` | STORA-675 – STORA-677 | 1/3 Done |
 
-Ringkasan status: **4 Done** (STORA-663, STORA-664, STORA-668, STORA-670), **0 In Progress**, **8 To Do** (total 12). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
+Ringkasan status: **5 Done** (STORA-663, STORA-664, STORA-668, STORA-670, STORA-676), **0 In Progress**, **10 To Do** (total 15). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
 
 ---
 

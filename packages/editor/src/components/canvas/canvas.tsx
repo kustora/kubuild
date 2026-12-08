@@ -23,7 +23,14 @@ import { ResizeHandles } from './resize-handles.js';
 import { SpacingSliders } from './spacing-sliders.js';
 import { SmartGuides, GuideLine, CanvasRect } from './smart-guides.js';
 import { DistanceMeter } from './distance-meter.js';
-import { CanvasZoomToolbar, useCanvasPanZoom, clampZoom } from './canvas-pan-zoom.js';
+import {
+  CanvasZoomToolbar,
+  useCanvasPanZoom,
+  clampZoom,
+  computeScrollFitZoom,
+  constrainScrollPan,
+  type PanPoint,
+} from './canvas-pan-zoom.js';
 import { MarqueeSelectionBox, MarqueeRect, calculateMarqueeIntersections } from './marquee-selection.js';
 import { MultiDevicePreview } from './multi-device-preview.js';
 import { GridGuidelinesOverlay } from './grid-guidelines-overlay.js';
@@ -282,6 +289,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const activeArtboardId =
     propActiveArtboardId !== undefined ? propActiveArtboardId : storeActiveArtboardId;
   const showFloatingBadges = config?.showFloatingBadges !== false && !previewMode;
+  // STORA-676: web-page style navigation — one centered page, vertical scroll only.
+  const isScrollNav = config?.navigation === 'scroll';
+  const allowZoom = config?.allowZoom ?? !isScrollNav;
 
   useEffect(() => {
     return () => {
@@ -338,12 +348,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     return allPages[0]?.id || 'default';
   }, [activeArtboardId, activePageId, allPages]);
 
-  // In Simple Mode, focus on a single active page artboard instead of laying out all pages side by side.
+  // In Simple Mode (and scroll navigation), focus on a single active page artboard instead of
+  // laying out all pages side by side.
   const visiblePages = useMemo<EditorPageItem[]>(() => {
-    if (!isSimpleMode) return allPages;
+    if (!isSimpleMode && !isScrollNav) return allPages;
     const active = allPages.filter((p) => p.id === effectiveActivePageId);
     return active.length > 0 ? active : allPages.slice(0, 1);
-  }, [isSimpleMode, allPages, effectiveActivePageId]);
+  }, [isSimpleMode, isScrollNav, allPages, effectiveActivePageId]);
 
   const activeDoc = useMemo(() => {
     return allPages.find((p) => p.id === effectiveActivePageId)?.document || document;
@@ -633,6 +644,45 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     return window.innerWidth < 768;
   }, []);
 
+  // Scroll navigation bounds (STORA-676): canvas size and the active artboard's real height.
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const [activeSlotEl, setActiveSlotEl] = useState<HTMLDivElement | null>(null);
+  const [activeSlotHeight, setActiveSlotHeight] = useState(0);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!isScrollNav || !container) return;
+    const measure = () => setCanvasSize({ width: container.clientWidth, height: container.clientHeight });
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isScrollNav]);
+  useEffect(() => {
+    if (!isScrollNav || !activeSlotEl) return;
+    const measure = () => setActiveSlotHeight(activeSlotEl.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(activeSlotEl);
+    return () => observer.disconnect();
+  }, [isScrollNav, activeSlotEl]);
+  const scrollPage = isScrollNav ? (visiblePages[0] ?? null) : null;
+  const scrollPageWidth = scrollPage ? getPageWidth(scrollPage) : 0;
+  const scrollConstraint = useMemo(() => {
+    if (!isScrollNav || canvasSize.width <= 0) return undefined;
+    const bounds = {
+      containerWidth: canvasSize.width,
+      containerHeight: canvasSize.height,
+      contentWidth: scrollPageWidth,
+      contentHeight: activeSlotHeight > 0 ? activeSlotHeight : ARTBOARD_ASSUMED_HEIGHT,
+      offsetX: ARTBOARD_SURFACE_PADDING,
+      offsetY: ARTBOARD_SURFACE_PADDING,
+      bottomPadding: ARTBOARD_SURFACE_PADDING,
+    };
+    return (next: PanPoint, atZoom: number) => constrainScrollPan(next, atZoom, bounds);
+  }, [isScrollNav, canvasSize.width, canvasSize.height, scrollPageWidth, activeSlotHeight]);
+
   // Pan & Zoom controls (STORA-130, STORA-131)
   const {
     pan,
@@ -651,7 +701,19 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     enabled: !previewMode,
     // Preview still scrolls with the wheel, so scroll-linked effects can be seen.
     wheelEnabled: true,
+    navigation: isScrollNav ? 'scroll' : 'free',
+    allowZoom,
+    constrainPan: scrollConstraint,
   });
+
+  // Scroll navigation: zoom follows the canvas width unless the host allows manual zoom.
+  const scrollFitZoom = computeScrollFitZoom(canvasSize.width, scrollPageWidth);
+  const lastScrollFitRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isScrollNav || canvasSize.width <= 0) return;
+    if (!allowZoom || lastScrollFitRef.current === null) setZoom(scrollFitZoom);
+    lastScrollFitRef.current = scrollFitZoom;
+  }, [isScrollNav, allowZoom, scrollFitZoom, canvasSize.width, setZoom]);
 
   // The canvas moves content with a transform, not by scrolling, so it marks itself as the
   // effects' viewport and tells them about every pan/zoom as if it were a scroll.
@@ -662,7 +724,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   // Auto-center active artboard comfortably in the canvas viewport on mount
   const hasAutoCenteredRef = useRef(false);
   useEffect(() => {
-    if (hasAutoCenteredRef.current) return;
+    // Scroll navigation centers through its pan constraint instead.
+    if (hasAutoCenteredRef.current || isScrollNav) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -688,9 +751,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     checkAndCenter();
     const frame = requestAnimationFrame(checkAndCenter);
     return () => cancelAnimationFrame(frame);
-  }, [containerRef, allPages, effectiveActivePageId, fluidWidth, getPageWidth, setPan, setZoom]);
+  }, [containerRef, allPages, effectiveActivePageId, fluidWidth, getPageWidth, setPan, setZoom, isScrollNav]);
 
   const fitPanZoom = useCallback(() => {
+    if (isScrollNav) {
+      setZoom(scrollFitZoom);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
     if (!containerRef.current || !layerRef.current) {
       resetPanZoom();
       return;
@@ -717,7 +785,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     } else {
       resetPanZoom();
     }
-  }, [containerRef, layerRef, fluidWidth, resetPanZoom, setZoom, setPan]);
+  }, [containerRef, layerRef, fluidWidth, resetPanZoom, setZoom, setPan, isScrollNav, scrollFitZoom]);
 
   const selectedNode = useMemo(() => {
     if (!selectedNodeId) return null;
@@ -1294,7 +1362,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
     for (const item of visiblePages) {
       const width = getPageWidth(item);
-      if (!isSimpleMode && item.position) {
+      if (!isSimpleMode && !isScrollNav && item.position) {
         layout[item.id] = item.position;
       } else {
         layout[item.id] = { x: flowX, y: ARTBOARD_SURFACE_PADDING };
@@ -1302,11 +1370,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       }
     }
 
-    if (!isSimpleMode && draggingArtboardId && dragPosition) {
+    if (!isSimpleMode && !isScrollNav && draggingArtboardId && dragPosition) {
       layout[draggingArtboardId] = dragPosition;
     }
     return layout;
-  }, [visiblePages, isSimpleMode, getPageWidth, draggingArtboardId, dragPosition]);
+  }, [visiblePages, isSimpleMode, isScrollNav, getPageWidth, draggingArtboardId, dragPosition]);
 
   /**
    * The scrollable extent of the artboard surface. Absolutely-positioned children don't
@@ -1341,6 +1409,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         handlePanPointerDown(e);
         return;
       }
+      // Scroll navigation keeps the page where it is: headers don't drag artboards.
+      if (isScrollNav) return;
 
       const start = artboardLayout[item.id] ?? { x: 0, y: 0 };
       const originX = e.clientX;
@@ -1408,6 +1478,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       setComponentArtboardPosition,
       pages,
       onPagesChange,
+      isScrollNav,
     ],
   );
 
@@ -1428,6 +1499,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     <div
       ref={containerRef}
       data-testid="canvas-viewport-container"
+      data-canvas-navigation={isScrollNav ? 'scroll' : 'free'}
       {...{ [EFFECT_SCROLL_VIEWPORT_ATTRIBUTE]: '' }}
       className={`relative w-full h-full overflow-hidden select-none ${className || ''}`}
       style={{
@@ -1444,13 +1516,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         // so native browser pan/zoom must stay fully off to avoid the two fighting.
         touchAction: 'none',
         backgroundImage:
-          isSmallScreen && isTouchDevice
+          (isSmallScreen && isTouchDevice) || isScrollNav
             ? undefined
             : `radial-gradient(circle, #cbd5e1 ${Math.max(0.75, Math.min(2.5, 1.2 * zoom))}px, transparent ${Math.max(0.75, Math.min(2.5, 1.2 * zoom))}px)`,
         backgroundSize:
-          isSmallScreen && isTouchDevice ? undefined : `${24 * zoom}px ${24 * zoom}px`,
+          (isSmallScreen && isTouchDevice) || isScrollNav ? undefined : `${24 * zoom}px ${24 * zoom}px`,
         backgroundPosition:
-          isSmallScreen && isTouchDevice ? undefined : `${pan.x}px ${pan.y}px`,
+          (isSmallScreen && isTouchDevice) || isScrollNav ? undefined : `${pan.x}px ${pan.y}px`,
       }}
       onPointerDown={handleCanvasPointerDown}
       onPointerMove={handleCanvasPointerMove}
@@ -1494,6 +1566,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             return (
               <div
                 key={pageItem.id}
+                ref={isActive ? setActiveSlotEl : undefined}
                 data-testid={`canvas-artboard-slot-${pageItem.id}`}
                 style={{
                   position: 'absolute',
@@ -1852,15 +1925,15 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       </div>
 
       {/* STORA-131: Canvas Zoom Toolbar */}
-      {!previewMode && (
+      {!previewMode && (!isScrollNav || allowZoom) && (
         <div className="absolute bottom-3 right-3 z-40">
           <CanvasZoomToolbar
             zoom={zoom}
             onZoomChange={setZoom}
-            onReset={resetPanZoom}
+            onReset={isScrollNav ? fitPanZoom : resetPanZoom}
             onFit={fitPanZoom}
             toolMode={toolMode}
-            onToolModeChange={setToolMode}
+            onToolModeChange={isScrollNav ? undefined : setToolMode}
             multiDeviceMode={multiDeviceMode}
             onToggleMultiDevice={toggleMultiDeviceMode}
             compact={isSimpleMode}
