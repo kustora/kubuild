@@ -6,6 +6,7 @@ export * from './render-context.js';
 export * from './legacy-actions.js';
 export * from './form-context.js';
 export * from './error-boundary.js';
+export * from './custom-component.js';
 export * from './preview-adapter.js';
 export * from './code-generator.js';
 export * from './animation.js';

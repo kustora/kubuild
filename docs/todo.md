@@ -1969,11 +1969,11 @@ Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: N
 | Epic Key | Epic Name | Package Target | Task | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **EPIC-66** | Halaman Publik: SEO & SSR | `@kubuild/schema`, `@kubuild/core`, `@kubuild/renderer`, `@kubuild/editor` | STORA-663 – STORA-667 | 2/5 Done |
-| **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | STORA-668 – STORA-670 | 1/3 Done |
+| **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | STORA-668 – STORA-670 | 2/3 Done |
 | **EPIC-68** | Embedding di Host (Vite + Tailwind v4) | `@kubuild/editor`, `apps/docs` | STORA-671 – STORA-673 | 0/3 Done |
 | **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | STORA-674 | 0/1 Done |
 
-Ringkasan status: **3 Done** (STORA-663, STORA-664, STORA-668), **0 In Progress**, **9 To Do** (total 12). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
+Ringkasan status: **4 Done** (STORA-663, STORA-664, STORA-668, STORA-670), **0 In Progress**, **8 To Do** (total 12). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
 
 ---
 

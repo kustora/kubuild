@@ -580,24 +580,60 @@ Visual renderers are pure React components registered with the component definit
 
 ### Renderer Function Signature
 
+Both types are exported from `@kubuild/renderer`:
+
 ```typescript
-export type CustomComponentRenderer<TProps = Record<string, unknown>> = React.ComponentType<{
+import type { CustomRendererProps, CustomComponentRenderer } from '@kubuild/renderer';
+
+export interface CustomRendererProps {
   /** The AST Node representation */
   node: Node;
   /** The root Stora PageDocument */
   document: PageDocument;
   /** Resolved props (variables already interpolated, assets resolved) */
-  props: TProps;
+  props: Record<string, unknown>;
   /** Compiled inline styles including active viewport and auto layout rules */
   styles: React.CSSProperties;
-  /** Runtime execution context (auth state, variables, localization) */
+  /** Runtime execution context (variables, asset provider, action registry, ...) */
   context?: RenderContext;
   /** Rendered children elements (if acceptsChildren is true) */
   children?: React.ReactNode;
-  /** Selection and interactive click dispatcher */
+  /** Selection (editor) and node actions (runtime) — wire it to your outer element */
   onClick?: (e: React.MouseEvent) => void;
-}>;
+  /** 'editor' on the builder canvas, 'runtime' on a live page */
+  mode: 'editor' | 'runtime';
+}
+
+export type CustomComponentRenderer = React.ComponentType<CustomRendererProps>;
 ```
+
+A renderer can be a function component, a class, or a `memo` / `forwardRef` / `lazy` component. It is always mounted as its own React element, so hooks (`useState`, `useEffect`, ...) behave exactly as in any component.
+
+### Preview on the canvas, real data on the page
+
+Read the render mode from the `mode` prop or, in any component below your renderer, from `useRenderMode()`. On the editor canvas show a preview — sample data, inert buttons, no requests to your public API; on a live page do the real work:
+
+```tsx
+import { useRenderMode, type CustomRendererProps } from '@kubuild/renderer';
+
+function CheckoutBlock({ props, styles, onClick }: CustomRendererProps) {
+  return (
+    <section style={styles} onClick={onClick}>
+      <CheckoutBody productIds={props.productIds as string[]} />
+    </section>
+  );
+}
+
+function CheckoutBody({ productIds }: { productIds: string[] }) {
+  const mode = useRenderMode();
+  if (mode === 'editor') return <CheckoutPreview productIds={productIds} />; // no fetch, button disabled
+  return <LiveCheckout productIds={productIds} />; // fetches prices, submits the order
+}
+```
+
+<Callout type="info" title="Errors and server rendering">
+  A renderer that throws shows the error box on the editor canvas and a hidden placeholder on a live page (`ComponentErrorBoundary`, reported through `onDiagnostic`). Error boundaries do not run during `renderToString`, so on the server a throwing custom component switches to client rendering (a `Suspense` fallback) while the rest of the page is still rendered. React's development build embeds the error message in that fallback's HTML — prerender pages with `NODE_ENV=production`.
+</Callout>
 
 ### Full React Renderer Implementation
 

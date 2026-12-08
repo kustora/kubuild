@@ -36,6 +36,7 @@ import { renderInteractiveNode } from './interactive-renderers.js';
 import { renderExtendedFormNode } from './extended-form-renderers.js';
 import { hasBuiltinLegacyAction, isLegacyActionResolvable } from '../legacy-actions.js';
 import { renderConversionNode } from './conversion/index.js';
+import { isCustomComponentRenderer, renderCustomComponentElement } from '../custom-component.js';
 
 export interface RenderNodeContentOptions {
   node: Node;
@@ -65,46 +66,23 @@ export interface RenderNodeContentOptions {
  * Renders custom component if registered in ComponentRegistry.
  */
 export function renderCustomComponent(options: RenderNodeContentOptions): React.ReactElement | null {
-  const { node, document, definition, resolvedProps, styles, context, childrenElements, handleClick } = options;
+  const { node, document, definition, resolvedProps, styles, context, childrenElements, handleClick, mode } = options;
 
-  if (definition?.renderer && typeof definition.renderer === 'function') {
-    const CustomRenderer = definition.renderer as React.ComponentType<{
-      node: Node;
-      document: PageDocument;
-      props: Record<string, unknown>;
-      styles: React.CSSProperties;
-      context?: RenderContext;
-      children?: React.ReactNode;
-      onClick?: (e: React.MouseEvent) => void;
-    }>;
+  if (!isCustomComponentRenderer(definition?.renderer)) return null;
 
-    if (typeof CustomRenderer === 'function' && !CustomRenderer.prototype?.isReactComponent) {
-      return (CustomRenderer as (p: unknown) => React.ReactElement)({
-        node,
-        document,
-        props: resolvedProps,
-        styles,
-        context,
-        children: childrenElements,
-        onClick: handleClick,
-      });
-    }
-
-    return (
-      <CustomRenderer
-        node={node}
-        document={document}
-        props={resolvedProps}
-        styles={styles}
-        context={context}
-        onClick={handleClick}
-      >
-        {childrenElements}
-      </CustomRenderer>
-    );
-  }
-
-  return null;
+  // Always mounted as an element (STORA-670): a renderer called as a plain function would run
+  // its hooks inside NodeRenderer, breaking hook order whenever the definition changes.
+  return renderCustomComponentElement({
+    renderer: definition.renderer,
+    node,
+    document,
+    props: resolvedProps,
+    styles,
+    context,
+    children: childrenElements,
+    onClick: handleClick,
+    mode,
+  });
 }
 
 /**

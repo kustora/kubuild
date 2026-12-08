@@ -5,7 +5,7 @@
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
 **Key Convention:** `STORA-663` s/d `STORA-674`
-**Status:** Berjalan — STORA-663, STORA-664, STORA-668 Done, sisanya To Do
+**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -195,7 +195,7 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
   - Selalu mount renderer kustom sebagai `<CustomRenderer …/>` (error tetap ditangkap `ComponentErrorBoundary`).
   - Tambah prop `mode` ke renderer kustom dan ekspos hook `useRenderMode(): 'editor' | 'runtime'` lewat context publik.
 - **Priority:** High
-- **Status:** To Do
+- **Status:** Done (2026-12-08). Renderer kustom selalu di-mount via `renderCustomComponentElement` (`packages/renderer/src/custom-component.tsx`) di dalam `RenderModeContext` + `Suspense`; prop `mode` + `useRenderMode()`; tipe `CustomRendererProps`/`CustomComponentRenderer` diekspor; `memo`/`forwardRef`/`lazy` kini didukung. Bug lama terbukti: node yang berganti antar renderer dengan jumlah hook beda membuat SELURUH halaman jadi kotak error — ada tes regresi. Perubahan perilaku: error saat `renderToString` → fallback `Suspense` (`data-kubuild-pending`) + render ulang di client, bukan markup error inline; build dev React menyisipkan pesan error di HTML, jadi prerender wajib `NODE_ENV=production`. Tes hydration dasar (komponen kustom ber-hook) sudah ada sebagai awal STORA-665.
 - **Package:** `@kubuild/renderer`, `@kubuild/components`
 - **Dependencies:** None
 - **Acceptance Criteria:**

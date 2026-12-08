@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import type { BlockDefinition, ComponentRegistry } from '@kubuild/components';
 import { defaultGenId } from '@kubuild/components';
 import type { CustomFieldControlProps, CustomFieldControls } from '@kubuild/editor';
+import type { CustomRendererProps } from '@kubuild/renderer';
 
 interface DemoProduct {
   productId: string;
@@ -103,19 +104,23 @@ const DemoProductPicker: React.FC<CustomFieldControlProps> = ({ value, onChange 
 
 export const PLAYGROUND_FIELD_CONTROLS: CustomFieldControls = { productPicker: DemoProductPicker };
 
-/** Canvas/preview output of the demo block: a static summary, no hooks. */
-function CheckoutDemoRenderer({
-  props,
-  styles,
-}: {
-  props: Record<string, unknown>;
-  styles: React.CSSProperties;
-}) {
+/**
+ * The demo block (STORA-670): a preview with an inert button on the editor canvas, a working
+ * (fake) order button on a live page. Mounted as its own component, so hooks are fine here.
+ */
+function CheckoutDemoRenderer({ props, styles, mode, onClick }: CustomRendererProps) {
+  const [orderState, setOrderState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const isEditor = mode === 'editor';
+  const placeOrder = () => {
+    setOrderState('sending');
+    setTimeout(() => setOrderState('sent'), CATALOG_DELAY_MS);
+  };
   const selected = toProductIds(props.productIds)
     .map((id) => DEMO_CATALOG.find((product) => product.productId === id))
     .filter((product): product is DemoProduct => product !== undefined);
   return (
     <div
+      onClick={onClick}
       style={{
         border: '1px solid #e2e8f0',
         borderRadius: 12,
@@ -138,11 +143,21 @@ function CheckoutDemoRenderer({
       )}
       <button
         type="button"
-        disabled
+        disabled={isEditor || selected.length === 0 || orderState !== 'idle'}
+        onClick={isEditor ? undefined : placeOrder}
         style={{ marginTop: 16, padding: '8px 16px', borderRadius: 8 }}
       >
-        Order now
+        {orderState === 'sent'
+          ? 'Order placed (demo)'
+          : orderState === 'sending'
+            ? 'Sending…'
+            : 'Order now'}
       </button>
+      {isEditor && (
+        <p style={{ color: '#94a3b8', fontSize: 12, margin: '8px 0 0' }}>
+          Preview — ordering works on the published page.
+        </p>
+      )}
     </div>
   );
 }
