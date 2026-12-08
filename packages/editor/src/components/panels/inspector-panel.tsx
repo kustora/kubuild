@@ -25,6 +25,7 @@ import { LanguageSwitcher } from '../ui/language-switcher.js';
 import type { AssetProvider, Diagnostic } from '@kubuild/core';
 import { AiChatPanel } from '../ai-chat/ai-chat-panel.js';
 import { EffectsSector } from './effects-panel.js';
+import { CustomPropControl, useCustomFieldControls, type CustomFieldControls } from './custom-field-control.js';
 import { useEffectRegistry } from '../layout/effect-registry-context.js';
 
 
@@ -60,6 +61,11 @@ export interface InspectorPanelProps {
   inheritedTrackingPixelsLabel?: string;
   /** Host asset provider for direct uploads and asset management */
   assetProvider?: AssetProvider;
+  /**
+   * Host controls for `type: 'custom'` prop fields (STORA-668), keyed by the field's
+   * `control` id. Falls back to `KubuildEditor`'s `customFieldControls` (via context).
+   */
+  customFieldControls?: CustomFieldControls;
 }
 
 const SPACING_FIELDS: Array<{ name: string; label: string }> = [
@@ -1319,8 +1325,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   inheritedTrackingPixels,
   inheritedTrackingPixelsLabel,
   assetProvider,
+  customFieldControls: propCustomFieldControls,
 }) => {
   const storeState = useEditorStore((s) => s);
+  const contextCustomFieldControls = useCustomFieldControls();
+  const customFieldControls = propCustomFieldControls ?? contextCustomFieldControls;
   const document = propDocument ?? storeState.document;
   // Pixels that load on this page: the document's own plus the ones the host applies.
   const activePixelCount = resolveTrackingConfig(document?.tracking, inheritedTrackingPixels).pixels.length;
@@ -1360,7 +1369,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     config?.showStateSelector !== undefined ? config.showStateSelector !== false : !isSimpleMode;
   const allowedStyleSectors = config?.allowedStyleSectors;
 
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const aiTabEnabled = !!aiConfig && isAnyAiFeatureEnabled(aiConfig);
 
@@ -1536,6 +1545,25 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             value={typeof currentValue === 'string' ? currentValue : '#000000'}
             onChange={(e) => commitProp(field, e.target.value, true)}
             className="w-full h-8 cursor-pointer rounded border border-slate-300 bg-white p-1"
+          />
+        );
+      case 'custom':
+        return (
+          <CustomPropControl
+            field={field}
+            node={node}
+            document={document}
+            locale={locale}
+            controls={customFieldControls}
+            onCommit={(value) => {
+              const result = updateNodeProps(node.id, { [field.name]: value }, registry);
+              const error = result.success ? null : result.error ?? 'Invalid value.';
+              setError(errorKey, error);
+              return error === null ? { success: true } : { success: false, error };
+            }}
+            onDiagnostic={onDiagnostic}
+            unknownControlNotice={t.customFieldUnknownControl}
+            controlErrorNotice={t.customFieldControlError}
           />
         );
       case 'datetime':

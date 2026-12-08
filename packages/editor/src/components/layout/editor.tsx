@@ -27,6 +27,7 @@ import { TranslationOverridesContext, TranslationOverrides } from '../../i18n/in
 import { createControlledStoreSync, ControlledStoreSync } from './controlled-store-sync.js';
 import { buildEditorPreviewContext } from './preview-context.js';
 import { EffectRegistryContext } from './effect-registry-context.js';
+import { CustomFieldControlsContext, type CustomFieldControls } from '../panels/custom-field-control.js';
 import {
   createEditorSaveController,
   EditorAutosaveOptions,
@@ -118,6 +119,14 @@ export interface KubuildEditorProps {
    * effects already in a document are preserved but neither run nor editable.
    */
   effects?: EffectRegistry;
+  /**
+   * Host inspector controls for `type: 'custom'` prop fields (STORA-668), keyed by the
+   * field's `control` id, e.g. `{ productPicker: ProductPicker }`. Each receives the prop
+   * value and an `onChange` that commits through `UPDATE_PROPS` (undoable, validated). They
+   * stay in the editor: documents only hold the JSON value they write. A field whose control
+   * is missing shows its value read-only and reports `UNKNOWN_FIELD_CONTROL` to `onDiagnostic`.
+   */
+  customFieldControls?: CustomFieldControls;
   context?: RuntimeContext;
   /** Host-declared bindable variables + preview-only sample values (STORA-053). Never written to the document. */
   variableCatalog?: VariableCatalog;
@@ -206,6 +215,7 @@ export const KubuildEditor = React.forwardRef<EditorHandle, KubuildEditorProps>(
   onPagesChange,
   registry = createDefaultComponentRegistry(),
   effects,
+  customFieldControls,
   context,
   variableCatalog,
   onChange,
@@ -1150,7 +1160,9 @@ export const KubuildEditor = React.forwardRef<EditorHandle, KubuildEditorProps>(
 
   return (
     <TranslationOverridesContext.Provider value={translations}>
-      <EffectRegistryContext.Provider value={effects}>{shell}</EffectRegistryContext.Provider>
+      <EffectRegistryContext.Provider value={effects}>
+        <CustomFieldControlsContext.Provider value={customFieldControls}>{shell}</CustomFieldControlsContext.Provider>
+      </EffectRegistryContext.Provider>
     </TranslationOverridesContext.Provider>
   );
 });

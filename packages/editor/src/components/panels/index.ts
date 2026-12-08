@@ -8,3 +8,4 @@ export * from './layers-panel.js';
 export * from './left-sidebar.js';
 export * from './traits-panel.js';
 export * from './effects-panel.js';
+export * from './custom-field-control.js';

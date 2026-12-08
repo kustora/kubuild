@@ -20,6 +20,8 @@ export const id: TranslationSchema = {
   aiTab: 'AI',
   textSettings: 'Pengaturan Teks',
   componentSettings: (label: string) => `Pengaturan ${label}`,
+  customFieldUnknownControl: 'Field ini butuh kontrol dari aplikasi host. Nilai tersimpan ditampilkan tanpa bisa diubah.',
+  customFieldControlError: 'Kontrol field ini gagal dimuat. Nilai tersimpan ditampilkan tanpa bisa diubah.',
   resetStyle: 'Reset Style',
   resetStyleTooltip: 'Kembalikan tampilan awal pada elemen aktif',
   collapseAll: 'Tutup Semua',

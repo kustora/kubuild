@@ -35,6 +35,10 @@ export interface TranslationSchema {
   aiTab: string;
   textSettings: string;
   componentSettings: (componentLabel: string) => string;
+  /** Under a custom prop field whose host control is not registered (STORA-668). */
+  customFieldUnknownControl: string;
+  /** Under a custom prop field whose host control crashed (STORA-668). */
+  customFieldControlError: string;
   resetStyle: string;
   resetStyleTooltip: string;
   collapseAll: string;

@@ -133,6 +133,24 @@ export interface DocumentValidationDiagnostic {
   warnings: DocumentValidationWarning[];
 }
 
+/**
+ * A `type: 'custom'` prop field could not show its host control in the inspector
+ * (STORA-668): the field names a `control` the editor's `customFieldControls` does not
+ * have (`UNKNOWN_FIELD_CONTROL`), or the host control threw while rendering
+ * (`FIELD_CONTROL_ERROR`). The inspector shows the prop value as read-only JSON instead.
+ */
+export interface FieldControlDiagnostic {
+  code: 'UNKNOWN_FIELD_CONTROL' | 'FIELD_CONTROL_ERROR';
+  nodeId?: string;
+  /** Component type of the node whose field failed. */
+  componentType: string;
+  /** Prop name of the field. */
+  propName: string;
+  /** The field's `control` id; `undefined` when the definition omits it. */
+  control?: string;
+  message: string;
+}
+
 export type Diagnostic =
   | ActionDiagnostic
   | PropBindingDiagnostic
@@ -141,7 +159,8 @@ export type Diagnostic =
   | TrackingDiagnostic
   | DeprecatedPropDiagnostic
   | DocumentValidationDiagnostic
-  | AssetDiagnostic;
+  | AssetDiagnostic
+  | FieldControlDiagnostic;
 
 /**
  * Host-supplied runtime tracking options (NOT part of the document). Server-side delivery

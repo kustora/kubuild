@@ -20,6 +20,8 @@ export const en: TranslationSchema = {
   aiTab: 'AI',
   textSettings: 'Text Settings',
   componentSettings: (label: string) => `${label} Settings`,
+  customFieldUnknownControl: 'This field needs a control from the host app. Showing the saved value read-only.',
+  customFieldControlError: 'This field\'s control failed to load. Showing the saved value read-only.',
   resetStyle: 'Reset Style',
   resetStyleTooltip: 'Reset all styles on active node',
   collapseAll: 'Collapse All',

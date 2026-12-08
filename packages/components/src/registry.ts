@@ -5,7 +5,26 @@ export type ComponentCategory = 'layout' | 'typography' | 'media' | 'form' | 'in
 export interface ComponentFieldDefinition {
   name: string;
   label: string;
-  type: 'string' | 'textarea' | 'number' | 'boolean' | 'select' | 'color' | 'image' | 'action' | 'json' | 'datetime';
+  type:
+    | 'string'
+    | 'textarea'
+    | 'number'
+    | 'boolean'
+    | 'select'
+    | 'color'
+    | 'image'
+    | 'action'
+    | 'json'
+    | 'datetime'
+    | 'custom';
+  /**
+   * STORA-668: id of a host-provided inspector control, required when `type` is `'custom'`
+   * (e.g. `'productPicker'`). The control component itself is registered on the editor
+   * (`KubuildEditor`'s `customFieldControls`), never here, so definitions stay free of React
+   * and documents stay portable: the prop value it writes must be JSON-serializable and is
+   * still checked by the definition's `validateProps`.
+   */
+  control?: string;
   defaultValue?: unknown;
   options?: Array<{ label: string; value: unknown }>;
   description?: string;
