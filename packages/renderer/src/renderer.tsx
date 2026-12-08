@@ -175,6 +175,7 @@ export function NodeRenderer({
         context,
         onDiagnostic,
         onActionDispatch,
+        mode,
       });
     }
 
@@ -410,7 +411,7 @@ export function resolveResponsiveMode(
 const KubuildRendererComponent: React.FC<KubuildRendererProps> = ({
   document,
   registry = createDefaultComponentRegistry(),
-  context,
+  context: hostContext,
   viewport: viewportProp,
   mode = 'runtime',
   responsive: responsiveProp,
@@ -425,6 +426,12 @@ const KubuildRendererComponent: React.FC<KubuildRendererProps> = ({
   runEffects,
 }) => {
   const rootRef = React.useRef<HTMLDivElement>(null);
+  // Every node, form and action reads the mode from the context (STORA-677): in the editor
+  // no action pipeline runs, whichever component triggers it.
+  const context = React.useMemo<RenderContext | undefined>(
+    () => (hostContext?.renderMode === mode ? hostContext : { ...(hostContext ?? {}), renderMode: mode }),
+    [hostContext, mode],
+  );
   const hasDocument = !!document?.document;
   useDocumentEffects(rootRef, document, effects, hasDocument && (runEffects ?? mode === 'runtime'), mode);
 

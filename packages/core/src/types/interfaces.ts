@@ -242,6 +242,12 @@ export type RenderContext = Readonly<{
    * editor.
    */
   onFormSubmit?: (submission: FormSubmission, helpers: FormSubmitHelpers) => Promise<void> | void;
+  /**
+   * Set by `KubuildRenderer` from its `mode` prop (STORA-677); hosts never need to set it.
+   * In `'editor'` no action pipeline runs for any trigger, so clicking an element on the
+   * canvas selects it instead of navigating, calling an API, firing a pixel, etc.
+   */
+  renderMode?: 'editor' | 'runtime';
 }>;
 
 export type RuntimeContext = RenderContext;

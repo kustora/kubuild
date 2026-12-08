@@ -5,7 +5,7 @@
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
 **Key Convention:** `STORA-663` s/d `STORA-677`
-**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670, STORA-676 Done, sisanya To Do (STORA-677 bug prioritas tertinggi)
+**Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670, STORA-676, STORA-677 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -298,7 +298,7 @@ Ditambahkan 2026-12-08 dari diskusi integrasi Gurita+: tampilan editor harus men
 - **Summary:** Klik elemen di kanvas editor menjalankan action pipeline (mis. `navigate`) dan membuka halaman lain
 - **Description:** Ditemukan saat uji STORA-676 (berlaku juga di mode `'free'`): di playground, klik tombol "Get Started" di kanvas editor langsung pindah ke `/docs` — perubahan yang belum disimpan bisa hilang. `NodeRenderer.handleClick` (`packages/renderer/src/renderer.tsx:170`) memanggil `executeNodeActions` untuk trigger `click` tanpa cek `mode`; aksi lama (`props.action`) sudah dibatasi `allowBuiltinHandlers: mode !== 'editor'`, pipeline modern belum. Sebagian aksi mungkin memang sengaja jalan di editor (buka/tutup modal agar trigger terlihat reaktif), jadi yang perlu dicegah minimal aksi yang keluar dari editor: `navigate`, `api_request`, submit form, `track_event`, `copy_clipboard`.
 - **Priority:** Highest
-- **Status:** To Do
+- **Status:** Done (2026-12-08). Keputusan owner: di editor TIDAK ada aksi yang jalan (termasuk open_modal). `KubuildRenderer` mengisi `RenderContext.renderMode` dari prop `mode`; `executeNodeActions` (opsi `mode`, fallback `context.renderMode`) mengembalikan `skipped: 'editor'` untuk trigger apa pun; `handleFormSubmit` menolak submit di editor (tanpa validasi/pipeline/`onFormSubmit`). Action Debugger memang hanya mencatat saat Preview, jadi tidak ada log 'dilewati'. Diuji di browser: klik tombol ber-`navigate` di kanvas hanya memilih; di Preview tetap pindah. Catatan terpisah: navigasi di Preview me-reload seluruh tab editor (perilaku lama).
 - **Package:** `@kubuild/renderer`
 - **Dependencies:** None
 - **Acceptance Criteria:**

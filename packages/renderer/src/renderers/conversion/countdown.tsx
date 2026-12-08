@@ -195,6 +195,7 @@ export function fireCountdownExpire(options: RenderNodeContentOptions): Promise<
     context: options.context,
     onDiagnostic: options.onDiagnostic,
     onActionDispatch: options.onActionDispatch,
+    mode: options.mode,
   });
 }
 

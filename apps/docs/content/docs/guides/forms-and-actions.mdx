@@ -629,6 +629,10 @@ flowchart LR
     Toast --> Nav["navigate<br/>(Redirect to /thank-you)"]
 ```
 
+<Callout type="info" title="Nothing runs on the editor canvas">
+  `KubuildRenderer` with `mode="editor"` never runs action pipelines — for any trigger (`click`, `submit`, `change`, `expire`, ...) — and never submits forms or calls `RenderContext.onFormSubmit`. A click on the canvas only selects the element, so a `navigate` step can't take the author away from unsaved work. Use the editor's Preview (rendered in `runtime` mode) to try them. The renderer passes the mode to every component through `RenderContext.renderMode`; hosts don't set it themselves.
+</Callout>
+
 ### Supported Built-in Pipeline Steps:
 
 1. **`api_request`**: sends an HTTP request (POST/GET) directly to a public webhook URL or external API with the form values (`context.form`).

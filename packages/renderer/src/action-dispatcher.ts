@@ -22,6 +22,11 @@ export interface ExecuteNodeActionsOptions {
     nodeId: string,
   ) => void;
   executor?: ActionPipelineExecutor;
+  /**
+   * Render mode of the caller. Falls back to `context.renderMode`. In `'editor'` matching
+   * pipelines are not run (STORA-677).
+   */
+  mode?: 'editor' | 'runtime';
 }
 
 /**
@@ -31,6 +36,8 @@ export interface NodeActionExecutionOutcome {
   executed: boolean;
   success: boolean;
   error?: unknown;
+  /** Set when matching pipelines exist but were not run because this is the editor. */
+  skipped?: 'editor';
 }
 
 /**
@@ -61,6 +68,12 @@ export async function executeNodeActions(
 
   if (matchingPipelines.length === 0) {
     return { executed: false, success: true };
+  }
+
+  // The editor canvas never runs page behavior: a click there selects the element. Preview
+  // renders in 'runtime', where everything runs.
+  if ((options.mode ?? context?.renderMode) === 'editor') {
+    return { executed: false, success: true, skipped: 'editor' };
   }
 
   const executor = customExecutor || new ActionPipelineExecutor();

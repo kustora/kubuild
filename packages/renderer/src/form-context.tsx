@@ -348,6 +348,11 @@ export const FormRuntimeProvider: React.FC<FormRuntimeProviderProps> = ({
         (e as React.FormEvent).preventDefault();
       }
 
+      // The editor canvas never submits: no validation, pipelines or host onFormSubmit.
+      if (renderContext?.renderMode === 'editor') {
+        return false;
+      }
+
       if (stateRef.current.isSubmitting) {
         return false;
       }
