@@ -4,7 +4,7 @@
 **Codename:** BUILDER-01
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
-**Key Convention:** `STORA-663` s/d `STORA-677`
+**Key Convention:** `STORA-663` s/d `STORA-681`
 **Status:** Berjalan — STORA-663, STORA-664, STORA-668, STORA-670, STORA-676, STORA-677 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
@@ -50,6 +50,7 @@ Model produk/varian, keranjang, order, pembayaran, ongkir, penyimpanan dokumen, 
 | **EPIC-68** | Embedding di Host (Vite + Tailwind v4, paket di-link) | `@kubuild/editor`, `docs/` | 3 Tasks |
 | **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | 1 Task |
 | **EPIC-70** | Editor UX untuk Host (tema, kanvas, aksi di editor) | `@kubuild/editor`, `@kubuild/renderer` | 3 Tasks |
+| **EPIC-71** | Interaksi tanpa kode (rumus, kalkulator, kuis, kode tersandbox) | `@kubuild/core`, `@kubuild/schema`, `@kubuild/components`, `@kubuild/renderer`, `@kubuild/editor` | 4 Tasks |
 
 ## Urutan Pengerjaan yang Disarankan
 
@@ -305,6 +306,85 @@ Ditambahkan 2026-12-08 dari diskusi integrasi Gurita+: tampilan editor harus men
   - Di `mode="editor"`, klik tidak pernah memicu navigasi, request jaringan, pixel, atau clipboard; aksi state lokal (modal/collapsible) tetap sesuai perilaku yang disengaja.
   - Action Debugger tetap mencatat aksi yang dilewati (supaya penulis tahu aksinya ada).
   - Tes regresi dengan pipeline `navigate` di editor vs runtime.
+
+---
+
+# Epic 71 — Interaksi tanpa Kode
+
+Ditambahkan 2026-12-08 dari diskusi integrasi Gurita+: seller ingin membuat kalkulator dan kuis di halaman jualan. Seller **tidak** menulis JavaScript yang jalan di halaman: halaman memuat checkout dan data pembeli, sehingga script seller bisa membaca data pembeli, mengganti tujuan pembayaran, atau menyentuh sesi (sejalan ARCHITECTURE §31–32 dan `sanitizeHtml` yang membuang `<script>` di `html-embed`). Interaksi dibangun dari blok no-code; kode bebas hanya lewat iframe sandbox di origin terpisah (STORA-681, ditunda).
+
+Kondisi awal: input form ada (`input`, `select`, `radio`, `checkbox`, `switch`), slider belum. Interpolasi `{{ path }}` hanya mengambil nilai, sengaja tanpa evaluasi ekspresi (`packages/core/src/runtime/binding-resolver.ts`). Belum ada blok kalkulator/kuis.
+
+Urutan: STORA-678 → STORA-679 → STORA-680; STORA-681 menunggu permintaan nyata yang tidak tertampung blok.
+
+### STORA-678
+- **Epic:** Interaksi tanpa Kode
+- **Task Key:** STORA-678
+- **Type:** Story
+- **Summary:** Evaluator rumus aman (`@kubuild/core`) + teks/nilai terhitung
+- **Description:** Bahasa rumus mini untuk dokumen: angka, string, boolean; operator `+ - * / %`, perbandingan, `&& || !`, kurung; fungsi `round(x, digit?)`, `floor`, `ceil`, `min`, `max`, `abs`, `clamp(x, a, b)`, `if(cond, a, b)`; referensi nilai `form.<field>`, `vars.<key>`, `calc.<id>.<output>`. Parser + evaluator sendiri (tokenizer → AST → evaluasi), **tanpa `eval` / `new Function` / akses properti objek JS** (tidak ada `__proto__`, `constructor`, pemanggilan method). Hasil dipakai di (a) prop terhitung `{{= rumus }}` di teks/atribut, (b) output blok kalkulator (STORA-679), (c) nanti tampil/sembunyi bersyarat.
+- **Priority:** High
+- **Status:** To Do
+- **Package:** `@kubuild/core` (subpath ringan tanpa zod, seperti `@kubuild/core/head`), `@kubuild/schema`, `@kubuild/renderer`
+- **Dependencies:** None
+- **Acceptance Criteria:**
+  - `parseFormula(source)` mengembalikan AST atau error ber-posisi (untuk pesan di inspector); `evaluateFormula(ast, scope)` murni dan sinkron.
+  - Batas keamanan: panjang rumus, kedalaman AST, jumlah node, dan tanpa loop/rekursi; nama di luar scope = error, bukan `undefined` diam-diam. Tes fuzz: input acak tidak pernah melempar di luar `FormulaError` dan tidak mengakses global.
+  - Pembagian nol, `NaN`, `Infinity` → nilai/diagnostik yang terdefinisi (bukan crash).
+  - Skema: rumus disimpan sebagai string di prop; `validateDocument` mem-parse dan melaporkan rumus rusak sebagai warning ber-`nodeId`.
+  - Renderer: `{{= … }}` dievaluasi saat render dengan scope form/variabel/kalkulator; ekspor statis menulis nilai awal + diagnostik (tanpa runtime interaktif).
+
+### STORA-679
+- **Epic:** Interaksi tanpa Kode
+- **Task Key:** STORA-679
+- **Type:** Story
+- **Summary:** Blok Kalkulator (input + output rumus) dan input slider
+- **Description:** Komponen `calculator`: kontainer yang memegang input (angka, slider, pilihan, radio, switch) dan daftar output `{ id, label, formula, format }`. Format: angka, persen, mata uang (kode currency dari host/`variables`, mengikuti negara toko di Gurita+), durasi. Nilai output terbaca di luar blok lewat `{{ calc.<id>.<output> }}` dan bisa dibawa aksi (mis. tombol "Pesan" mengirim `quantity`/varian ke checkout host lewat `actionRegistry`). Tambah komponen form `slider` (min/max/step, label nilai).
+- **Priority:** High
+- **Status:** To Do
+- **Package:** `@kubuild/components`, `@kubuild/renderer`, `@kubuild/editor`
+- **Dependencies:** STORA-678
+- **Acceptance Criteria:**
+  - Inspector: editor daftar output (tambah/urut/hapus, rumus dengan validasi langsung + daftar nama input yang tersedia); perubahan lewat command (undo/redo).
+  - Runtime: hasil diperbarui saat input berubah tanpa submit; aksesibel (`aria-live` untuk hasil, label input).
+  - Editor: kalkulator interaktif di kanvas tetap aman (STORA-677: tanpa aksi); nilai contoh dari input default.
+  - Trigger `change` pada kalkulator → pipeline (mis. `track_event` `calc_used`, sekali per sesi bila diset).
+  - SSR/hydration: hasil awal identik server-klien.
+  - Template contoh: kalkulator ongkir/berat, cicilan, kebutuhan produk (mis. "berapa botol untuk 30 hari").
+
+### STORA-680
+- **Epic:** Interaksi tanpa Kode
+- **Task Key:** STORA-680
+- **Type:** Story
+- **Summary:** Blok Kuis (langkah, skor/tag, halaman hasil, rekomendasi, lead)
+- **Description:** Komponen `quiz`: daftar pertanyaan (pilihan tunggal/ganda, opsi bergambar, wajib/opsional), mode penilaian **skor** (poin per opsi, hasil per rentang) atau **tag** (opsi memberi tag, hasil = tag terbanyak). Hasil = slot konten bebas (anak node per hasil) + data hasil yang bisa dipakai blok lain (`{{ quiz.<id>.result }}`). Opsi langkah "minta kontak" (nama/WA/email) sebelum hasil — tersimpan lewat `RenderContext.onFormSubmit` host (lead masuk data pelanggan Gurita+). Rekomendasi produk per hasil memakai field `type: 'custom'` (STORA-668) sehingga host menyediakan picker produk.
+- **Priority:** Medium
+- **Status:** To Do
+- **Package:** `@kubuild/components`, `@kubuild/renderer`, `@kubuild/editor`
+- **Dependencies:** STORA-678 (rentang skor/kondisi), STORA-668 (sudah)
+- **Acceptance Criteria:**
+  - Editor: panel pertanyaan/opsi/hasil (drag urutan, pratinjau per langkah di kanvas lewat pemilih langkah, bukan klik — STORA-677); semua lewat command.
+  - Runtime: navigasi maju/mundur, progress bar, validasi wajib, hasil deterministik untuk jawaban yang sama; state tidak hilang saat re-render.
+  - Trigger baru `quiz_start`, `quiz_step`, `quiz_complete` untuk pipeline (`track_event` → pixel).
+  - Lead: data kontak hanya dikirim ke host (`onFormSubmit`), tidak disimpan di dokumen; consent teks bisa diatur.
+  - SSR menampilkan langkah pertama; hydration bersih.
+  - Template contoh: "Cari skincare yang cocok", "Paket mana yang pas untuk tokomu".
+
+### STORA-681
+- **Epic:** Interaksi tanpa Kode
+- **Task Key:** STORA-681
+- **Type:** Story
+- **Summary:** Blok "Kode kustom" dalam iframe sandbox di origin terpisah
+- **Description:** Jalan terakhir untuk kebutuhan yang tidak tertampung blok (widget unik, game kecil). HTML/CSS/JS seller dirender di `<iframe sandbox="allow-scripts">` **tanpa** `allow-same-origin`, dari origin terpisah milik host (mis. `usercontent.<domain>`, disediakan host lewat prop/konfigurasi), sehingga tidak bisa menyentuh halaman, checkout, cookie, atau sesi. Komunikasi ke halaman hanya lewat `postMessage` dengan skema pesan ber-allowlist yang dipetakan ke aksi aman (buka/tutup modal, set nilai kalkulator/kuis, `track_event` ber-nama tertentu); pesan lain dibuang + diagnostik.
+- **Priority:** Low
+- **Status:** To Do (ditunda sampai ada permintaan nyata yang tidak tertampung STORA-679/680)
+- **Package:** `@kubuild/components`, `@kubuild/renderer`, `@kubuild/editor`, `apps/docs`
+- **Dependencies:** Infra host (origin terpisah + CSP)
+- **Acceptance Criteria:**
+  - Tanpa `sandboxOrigin` dari host, blok tidak dirender (placeholder + diagnostik), tidak pernah fallback ke `srcdoc` di origin halaman.
+  - Validasi `event.origin` dan `event.source` untuk setiap pesan; ukuran pesan dibatasi; tinggi iframe diatur lewat pesan `resize` ber-batas.
+  - Di editor: iframe dipratinjau non-interaktif kecuali tombol "Jalankan" eksplisit; tidak ada pesan yang diteruskan ke aksi (STORA-677).
+  - Docs keamanan untuk host: origin terpisah wajib, CSP `frame-src`, kebijakan paket/ToS seller.
 
 ---
 
