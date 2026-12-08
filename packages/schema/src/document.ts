@@ -5,7 +5,7 @@ import { TrackingConfig, TrackingConfigSchema } from './tracking.js';
 import { ThemeSchema } from './theme.js';
 
 export const SCHEMA_NAME = 'stora.page' as const;
-export const CURRENT_SCHEMA_VERSION = '1.4.0' as const;
+export const CURRENT_SCHEMA_VERSION = '1.5.0' as const;
 
 /**
  * Asset Reference Schema
@@ -355,6 +355,64 @@ export const RootPageNodeSchema: z.ZodType<RootPageNode> = NodeSchema.refine(
 );
 
 
+const SEO_URL_MAX_LENGTH = 2048;
+
+function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** An absolute `http:` / `https:` URL; every other scheme (javascript:, data:, ...) is rejected. */
+export const SeoHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(SEO_URL_MAX_LENGTH)
+  .refine(isHttpUrl, { message: 'Must be an absolute http(s) URL' });
+
+/**
+ * Image source for SEO/social metadata (STORA-663): an absolute http(s) URL, a host
+ * `asset:` URI (as written by the editor's asset picker) or an `AssetReference`. Asset URIs
+ * and references are resolved by the host before head tags are written
+ * (`collectHeadAssetRefs` + `buildHeadTags` in `@kubuild/core/head`).
+ */
+export const SeoImageSourceSchema = z.union([
+  SeoHttpUrlSchema,
+  z
+    .string()
+    .trim()
+    .max(SEO_URL_MAX_LENGTH)
+    .regex(/^asset:[^\s"'<>]+$/i, 'Must be an absolute http(s) URL or an asset: URI'),
+  AssetReferenceSchema,
+]);
+
+export type SeoImageSource = z.infer<typeof SeoImageSourceSchema>;
+
+/**
+ * SEO & social metadata (STORA-663). Every field is optional; fallbacks such as
+ * `ogTitle ← title` are applied when head tags are built, never stored.
+ */
+export const SeoMetadataSchema = z.object({
+  ogTitle: z.string().max(300).optional(),
+  ogDescription: z.string().max(1000).optional(),
+  ogImage: SeoImageSourceSchema.optional(),
+  canonicalUrl: SeoHttpUrlSchema.optional(),
+  noindex: z.boolean().optional(),
+  favicon: SeoImageSourceSchema.optional(),
+  /** BCP 47 tag, e.g. `id-ID` or `ms-MY`. Also the default `<html lang>` of static exports. */
+  locale: z
+    .string()
+    .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'Must be a BCP 47 language tag such as "id-ID"')
+    .optional(),
+  twitterCard: z.enum(['summary', 'summary_large_image']).optional(),
+});
+
+export type SeoMetadata = z.infer<typeof SeoMetadataSchema>;
+
 /**
  * Document Metadata Schema
  * Pure serializable metadata for the document.
@@ -370,6 +428,8 @@ export const DocumentMetadataSchema = z.object({
   version: z.string().optional().default('1.0.0'),
   custom: z.record(z.string(), z.unknown()).optional(),
   tracking: TrackingConfigSchema.optional(),
+  /** SEO & social sharing fields (STORA-663, schema 1.5.0). */
+  seo: SeoMetadataSchema.optional(),
 });
 
 export type DocumentMetadata = z.infer<typeof DocumentMetadataSchema>;

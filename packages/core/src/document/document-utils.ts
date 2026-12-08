@@ -104,6 +104,43 @@ export function collectAssetReferences(rootNode: Node): CollectedAssetReference[
   return results;
 }
 
+/** `metadata.seo` fields that may hold an image (asset reference or URL). */
+export const SEO_ASSET_FIELDS = ['ogImage', 'favicon'] as const;
+
+function isAssetReferenceRecord(value: unknown): value is CollectedAssetReference['reference'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return record.type === 'asset' && typeof record.assetId === 'string' && record.assetId.trim().length > 0;
+}
+
+/**
+ * Like `collectAssetReferences`, plus asset references held in document metadata
+ * (`metadata.seo.ogImage` / `favicon`, STORA-663). Those report the root page node's id and a
+ * `/metadata/seo/<field>` path, so `.stora` export packages them like any node asset.
+ */
+export function collectDocumentAssetReferences(doc: PageDocument): CollectedAssetReference[] {
+  const results = collectAssetReferences(doc.document);
+  const seo = doc.metadata?.seo as Record<string, unknown> | undefined;
+  if (!seo) return results;
+  for (const field of SEO_ASSET_FIELDS) {
+    const value = seo[field];
+    if (!isAssetReferenceRecord(value)) continue;
+    results.push({
+      assetId: value.assetId,
+      reference: {
+        type: 'asset',
+        assetId: value.assetId,
+        filename: typeof value.filename === 'string' ? value.filename : undefined,
+        mimeType: typeof value.mimeType === 'string' ? value.mimeType : undefined,
+        fallbackUrl: typeof value.fallbackUrl === 'string' ? value.fallbackUrl : undefined,
+      },
+      nodeId: doc.document.id,
+      propPath: `/metadata/seo/${field}`,
+    });
+  }
+  return results;
+}
+
 export interface TreeRequirements {
   requiredComponents: string[];
   requiredCapabilities: string[];
@@ -212,6 +249,15 @@ export function remapDocumentAssetReferences(
 ): PageDocument {
   if (doc && doc.document) {
     remapAssetReferences(doc.document, idMap);
+  }
+  const seo = doc?.metadata?.seo as Record<string, unknown> | undefined;
+  if (seo) {
+    for (const field of SEO_ASSET_FIELDS) {
+      const value = seo[field];
+      if (!isAssetReferenceRecord(value)) continue;
+      const newId = idMap instanceof Map ? idMap.get(value.assetId) : idMap[value.assetId];
+      if (newId !== undefined) value.assetId = newId;
+    }
   }
   return doc;
 }

@@ -1,0 +1,119 @@
+---
+title: SEO Head Tags
+description: Build safe <title>, Open Graph, Twitter and canonical tags from a document's metadata.seo — for a host's SSR/prerender step, Next.js generateMetadata, or static exports.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+A sales page lives or dies by how its link looks when shared. `metadata.seo` (schema `1.5.0`, see [the document format](/docs/getting-started/stora-document)) stores the fields; `buildHeadTags` turns them into `<head>` tags.
+
+```ts
+import { buildHeadTags, collectHeadAssetRefs } from '@kubuild/core/head';
+```
+
+`@kubuild/core/head` is dependency-free (no zod, no React), so it is cheap to load in a server or worker. The same functions are also exported from `@kubuild/core`.
+
+## What it writes
+
+| Tag | From | Fallback |
+| :--- | :--- | :--- |
+| `<title>` | `metadata.title` | — |
+| `meta description` / `author` | `metadata.description` / `author` | — |
+| `og:title`, `twitter:title` | `seo.ogTitle` | `metadata.title` |
+| `og:description`, `twitter:description` | `seo.ogDescription` | `metadata.description` |
+| `og:image`, `twitter:image` | `seo.ogImage` (must end up absolute) | — |
+| `link rel="canonical"`, `og:url` | `seo.canonicalUrl` | — |
+| `link rel="icon"` | `seo.favicon` | — |
+| `meta robots="noindex"` | `seo.noindex: true` | — |
+| `og:locale` | `seo.locale` (`id-ID` → `id_ID`) | — |
+| `twitter:card` | `seo.twitterCard` | `summary_large_image` with an image, else `summary` |
+
+Empty values write no tag. Every value is HTML-escaped. `options.defaults` fills fields the document leaves empty (the document wins), e.g. a store-wide favicon.
+
+## Resolving asset references
+
+`ogImage` and `favicon` may be an asset reference (`{ type: 'asset', assetId }`) or an `asset:` URI. `buildHeadTags` is synchronous and never writes them raw, while an `AssetProvider.resolve` may be async — so resolve first:
+
+```ts
+const keys = collectHeadAssetRefs(doc); // e.g. ['og-cover', 'asset://favicon-1']
+const resolvedAssets = Object.fromEntries(
+  await Promise.all(keys.map(async (key) => [key, await assetProvider.resolve(key)])),
+);
+
+const head = buildHeadTags(doc, {
+  resolvedAssets,
+  baseUrl: 'https://toko.example.com/serum/', // makes a relative og:image absolute
+});
+```
+
+A reference missing from `resolvedAssets` uses its `fallbackUrl` when it has one; otherwise its tag is left out and `head.diagnostics` says why (`HEAD_ASSET_UNRESOLVED`, `HEAD_IMAGE_NOT_ABSOLUTE`, `HEAD_URL_UNSAFE`).
+
+## Host SSR / prerender (HTML string)
+
+```ts
+import { renderToString } from 'react-dom/server';
+import { KubuildRenderer } from '@kubuild/react';
+import { buildHeadTags } from '@kubuild/core/head';
+
+const head = buildHeadTags(doc, { resolvedAssets, baseUrl: pageUrl });
+const body = renderToString(<KubuildRenderer document={doc} registry={registry} mode="runtime" responsive="css" />);
+
+const html = `<!DOCTYPE html>
+<html lang="${head.lang ?? 'en'}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+${head.html}
+</head>
+<body><div id="root">${body}</div></body>
+</html>`;
+```
+
+`head.tags` holds the same tags as data (`{ tag, attributes, content }`, unescaped) if you write the head yourself; `renderHeadTags(tags)` serializes any list of them.
+
+## Next.js (`generateMetadata`)
+
+```ts
+import type { Metadata } from 'next';
+import { buildHeadTags } from '@kubuild/core/head';
+
+export async function generateMetadata({ params }): Promise<Metadata> {
+  const doc = await loadPage(params.slug);
+  const { tags } = buildHeadTags(doc, { resolvedAssets: await resolveSeoAssets(doc) });
+  const meta = (key: string) =>
+    tags.find((t) => t.attributes.name === key || t.attributes.property === key)?.attributes.content;
+  const ogImage = meta('og:image');
+
+  return {
+    title: tags.find((t) => t.tag === 'title')?.content,
+    description: meta('description'),
+    alternates: { canonical: tags.find((t) => t.attributes.rel === 'canonical')?.attributes.href },
+    robots: meta('robots') === 'noindex' ? { index: false } : undefined,
+    openGraph: {
+      title: meta('og:title'),
+      description: meta('og:description'),
+      url: meta('og:url'),
+      locale: meta('og:locale'),
+      images: ogImage ? [ogImage] : undefined,
+    },
+    twitter: { card: meta('twitter:card') as 'summary' | 'summary_large_image' | undefined },
+  };
+}
+```
+
+## Static HTML export
+
+`generateStandaloneHtml` (and the editor's static-site export) call `buildHeadTags` for you and use `seo.locale` as `<html lang>` unless you pass `lang`. SEO images are copied into `assets/` like any other image, so pass a `baseUrl` for `og:image` to stay absolute:
+
+```ts
+await buildStaticSiteArchive(doc, {
+  htmlOptions: {
+    head: { baseUrl: 'https://toko.example.com/serum/' },
+    onHeadDiagnostics: (list) => console.warn(list),
+  },
+});
+```
+
+<Callout type="warn" title="og:image must be absolute">
+  Crawlers ignore relative `og:image` URLs. Without a `baseUrl`, a relative image (e.g. `assets/og.png` from a static export) is left out and reported as `HEAD_IMAGE_NOT_ABSOLUTE`.
+</Callout>

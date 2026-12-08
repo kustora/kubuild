@@ -121,7 +121,9 @@ describe('1.3.0 -> 1.4.0 migration and .stora round trip', () => {
     const legacy = { ...doc(), version: '1.3.0' };
     const result = migrateDocument(legacy);
     expect(result.success).toBe(true);
-    expect(result.document?.version).toBe('1.4.0');
+    // Lands on the current version; the 1.3.0 -> 1.4.0 step itself only bumps the version.
+    expect(result.document?.version).toBe(CURRENT_SCHEMA_VERSION);
+    expect(result.diagnostic.migrationPath?.slice(0, 2)).toEqual(['1.3.0', '1.4.0']);
     expect(result.document?.document).toEqual(legacy.document);
   });
 

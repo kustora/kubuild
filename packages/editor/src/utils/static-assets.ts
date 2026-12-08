@@ -2,6 +2,7 @@ import type { Node, PageDocument } from '@kubuild/schema';
 import {
   deepClone,
   sanitizeFilename,
+  SEO_ASSET_FIELDS,
   type AssetBytesProvider,
   type AssetProvider,
   type CollectedAssetReference,
@@ -237,7 +238,25 @@ export async function localizeDocumentAssets(
     node.children?.forEach(walk);
   };
   walk(document.document);
+
+  // SEO images (STORA-663) travel with the page too; buildHeadTags turns the relative
+  // `assets/...` path into an absolute og:image when the export is given a baseUrl.
+  const seo = document.metadata?.seo as Record<string, unknown> | undefined;
+  const seoImages: Record<string, unknown> = {};
+  if (seo) {
+    for (const field of SEO_ASSET_FIELDS) {
+      if (seo[field] !== undefined) seoImages[field] = seo[field];
+    }
+    walkProps(seoImages, document.document);
+  }
+
   await Promise.all(jobs);
+  if (seo) {
+    for (const [field, value] of Object.entries(seoImages)) {
+      if (value === '') delete seo[field];
+      else seo[field] = value;
+    }
+  }
 
   return { document, files, failures };
 }

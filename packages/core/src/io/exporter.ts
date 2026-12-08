@@ -14,7 +14,7 @@ import {
   ComponentRegistryLike,
 } from '../validation/validator.js';
 import {
-  collectAssetReferences,
+  collectDocumentAssetReferences,
   extractRequirementsFromTree,
   CollectedAssetReference,
 } from '../document/document-utils.js';
@@ -398,7 +398,7 @@ export async function exportPackage(
   }
 
   // 2. Collect Asset References from the document tree
-  const collectedAssets = collectAssetReferences(pageDoc.document);
+  const collectedAssets = collectDocumentAssetReferences(pageDoc);
   const assetRefsById = new Map<string, CollectedAssetReference>();
   for (const item of collectedAssets) {
     if (!assetRefsById.has(item.assetId)) {

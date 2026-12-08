@@ -18,7 +18,7 @@ Whether an author creates a landing page in the visual builder, an AI agent stre
 
 ## High-Level Document Architecture
 
-A `.stora` document is a pure JSON object conforming to version `1.3.0` of the `stora.page` schema specification. At the root level, it encapsulates document metadata, design tokens, marketing tracking configurations, and the hierarchical element tree:
+A `.stora` document is a pure JSON object conforming to version `1.5.0` of the `stora.page` schema specification. At the root level, it encapsulates document metadata, design tokens, marketing tracking configurations, and the hierarchical element tree:
 
 ```mermaid
 graph TD
@@ -53,7 +53,7 @@ The interactive sandbox below demonstrates an actual `.stora` document parsed an
   showJsonToggle={true}
   document={{
     schema: "stora.page",
-    version: "1.3.0",
+    version: "1.5.0",
     metadata: {
       title: "KUBUILD High-Conversion Landing Page",
       description: "Production-ready hero section with theme tokens and interactive action triggers.",
@@ -287,7 +287,7 @@ Below is the complete, canonical JSON representation of a `.stora` document conf
 {
   "$schema": "https://schema.kustora.com/v1.3.0/stora.page.json",
   "schema": "stora.page",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "metadata": {
     "title": "KUBUILD High-Conversion Landing Page",
     "description": "Production-ready hero section with theme tokens and interactive action triggers.",
@@ -518,6 +518,37 @@ Below is the complete, canonical JSON representation of a `.stora` document conf
 ```
 
 ---
+
+## SEO & Social Metadata (`metadata.seo`)
+
+Since schema `1.5.0`, `metadata.seo` holds what a page needs when its link is shared (WhatsApp, Facebook, X) or crawled. Every field is optional; empty fields fall back at render time (`ogTitle` ← `title`, `ogDescription` ← `description`) and are never stored.
+
+```json
+"metadata": {
+  "title": "Serum Glow",
+  "description": "Kulit cerah dalam 7 hari.",
+  "seo": {
+    "ogTitle": "Serum Glow — promo minggu ini",
+    "ogImage": { "type": "asset", "assetId": "og-cover", "mimeType": "image/jpeg" },
+    "canonicalUrl": "https://toko.example.com/serum",
+    "noindex": false,
+    "favicon": "https://cdn.example.com/favicon.ico",
+    "locale": "id-ID",
+    "twitterCard": "summary_large_image"
+  }
+}
+```
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `ogTitle`, `ogDescription` | string | Social overrides for the title/description. |
+| `ogImage`, `favicon` | http(s) URL, `asset:` URI or asset reference | Asset references travel inside `.stora` packages and static exports like any image. |
+| `canonicalUrl` | http(s) URL | Also written as `og:url`. Other schemes (`javascript:`, `data:`, relative paths) are rejected. |
+| `noindex` | boolean | Writes `<meta name="robots" content="noindex">`. |
+| `locale` | BCP 47 tag | `og:locale` (as `id_ID`) and the default `<html lang>` of static exports. |
+| `twitterCard` | `summary` \| `summary_large_image` | Defaults to `summary_large_image` when there is an image. |
+
+Turn it into `<head>` tags with `buildHeadTags` — see [SEO head tags](/docs/guides/seo-head).
 
 ## Node Anatomy (`NodeSchema`)
 

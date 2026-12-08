@@ -418,6 +418,20 @@ defaultMigrationRegistry.register({
   },
 });
 
+// 9. 1.4.0 -> 1.5.0: `metadata.seo` (STORA-663) — og/twitter fields, canonical URL, noindex,
+// favicon and locale. Purely additive: only the version changes, so a 1.4.0 reader refuses a
+// document that carries SEO fields instead of silently dropping them.
+defaultMigrationRegistry.register({
+  fromVersion: '1.4.0',
+  toVersion: '1.5.0',
+  description: 'Introduce document SEO & social metadata (metadata.seo)',
+  migrate: (rawDoc: Record<string, unknown>) => {
+    const migrated = deepClone(rawDoc);
+    migrated.version = '1.5.0';
+    return migrated;
+  },
+});
+
 /**
  * Check whether a migration path exists between source and target versions.
  */

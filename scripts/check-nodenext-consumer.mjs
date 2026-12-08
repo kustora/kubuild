@@ -20,6 +20,7 @@ import { CURRENT_SCHEMA_VERSION, SCHEMA_NAME, type PageDocument } from '@kubuild
 import type { PageDocument as TypesOnlyPageDocument } from '@kubuild/schema/types';
 import { validateDocument } from '@kubuild/schema/validate';
 import * as core from '@kubuild/core';
+import * as coreHead from '@kubuild/core/head';
 import * as components from '@kubuild/components';
 import * as blocks from '@kubuild/components/blocks';
 import * as renderer from '@kubuild/renderer';
@@ -35,6 +36,7 @@ declare const doc: PageDocument;
 const typesOnly: TypesOnlyPageDocument = doc;
 type Exported =
   | keyof typeof core
+  | keyof typeof coreHead
   | keyof typeof components
   | keyof typeof blocks
   | keyof typeof renderer

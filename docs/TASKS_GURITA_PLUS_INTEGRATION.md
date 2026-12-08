@@ -5,7 +5,7 @@
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
 **Key Convention:** `STORA-663` s/d `STORA-674`
-**Status:** Berjalan — STORA-668 Done, sisanya To Do
+**Status:** Berjalan — STORA-663, STORA-664, STORA-668 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -74,7 +74,7 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
   `{ ogTitle?, ogDescription?, ogImage? (string URL | asset ref seperti image src), canonicalUrl?, noindex?: boolean, favicon? (URL | asset ref), locale? (BCP 47, mis. "id-ID", "ms-MY"), twitterCard?: 'summary' | 'summary_large_image' }`.
   Semua opsional; turunan default dari `title`/`description` dilakukan di STORA-664, bukan disimpan.
 - **Priority:** Highest
-- **Status:** To Do
+- **Status:** Done (2026-12-08). Catatan: `ogImage`/`favicon` juga menerima URI `asset:` (yang ditulis asset picker editor), bukan hanya URL http(s) + asset ref. JSON Schema mendapat definisi `seoMetadata`/`seoImageSource`. `collectDocumentAssetReferences(doc)` (core) = ref node + ref `metadata.seo`; `remapDocumentAssetReferences` ikut me-remap; ekspor static-site menyalin gambar SEO ke `assets/`.
 - **Package:** `@kubuild/schema`, `@kubuild/core`
 - **Dependencies:** None
 - **Acceptance Criteria:**
@@ -90,7 +90,7 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
 - **Summary:** `buildHeadTags(doc, options)` — tag `<head>` aman untuk SSR host & ekspor statis
 - **Description:** Fungsi murni (tanpa React/DOM) yang mengembalikan string HTML `<head>` yang sudah di-escape: `<title>`, `description`, `og:title/description/image/url/type/locale`, `twitter:*`, `<link rel="canonical">`, favicon, `robots noindex`. Opsi: `{ resolvedAssets?: Record<assetRef, url>, baseUrl?, defaults?: Partial<seo> }` untuk me-resolve asset ref dan URL absolut (og:image wajib absolut). Fungsi tetap sync: `AssetProvider.resolve` bisa mengembalikan `Promise` (`packages/core/src/types/interfaces.ts:13`) sementara `generateStandaloneHtml` sync, jadi host me-resolve asset ref lebih dulu. Sediakan helper `collectHeadAssetRefs(doc)` agar host tahu ref mana yang perlu di-resolve. Juga kembalikan bentuk terstruktur (`HeadTag[]`) supaya host bisa memakai `generateMetadata` Next atau menulis head sendiri. Dipakai ulang oleh `generateStandaloneHtml`.
 - **Priority:** Highest
-- **Status:** To Do
+- **Status:** Done (2026-12-08). Subpath `@kubuild/core/head` (`buildHeadTags`, `collectHeadAssetRefs`, `renderHeadTags`, tanpa zod; dicek `check-nodenext-consumer`). Kunci `resolvedAssets` = assetId atau URI `asset:` utuh. Asset ref yang tak ter-resolve memakai `fallbackUrl` bila ada, selain itu dilewati + diagnostik (`HEAD_ASSET_UNRESOLVED` / `HEAD_IMAGE_NOT_ABSOLUTE` / `HEAD_URL_UNSAFE`). `generateStandaloneHtml` menerima opsi `head` + `onHeadDiagnostics`. Guide: `apps/docs/.../guides/seo-head.mdx`.
 - **Package:** `@kubuild/core` (subpath ringan tanpa zod, pola `@kubuild/core/effect-manifest`), `@kubuild/renderer`
 - **Dependencies:** STORA-663
 - **Acceptance Criteria:**

@@ -188,3 +188,48 @@ describe('buildStaticSiteArchive — text asset content', () => {
     expect(strFromU8(unzipSync(result.archive)['index.html'])).toContain('src="assets/logo.svg"');
   });
 });
+
+describe('buildStaticSiteArchive — SEO head (STORA-663/664)', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+  function seoPage(): PageDocument {
+    const d = createBlankDocument('Serum Glow');
+    d.metadata = {
+      ...d.metadata!,
+      description: 'Kulit cerah',
+      seo: {
+        ogImage: { type: 'asset', assetId: 'og-1', filename: 'og.png', mimeType: 'image/png' },
+        favicon: 'blob:http://x/fav',
+        locale: 'id-ID',
+      },
+    };
+    return d;
+  }
+
+  it('copies seo images into assets/ and writes absolute og:image with a baseUrl', async () => {
+    const result = await buildStaticSiteArchive(seoPage(), {
+      assets: { 'og-1': PNG },
+      fetchAsset: async (url) => (url === 'blob:http://x/fav' ? { data: PNG, mimeType: 'image/png' } : null),
+      htmlOptions: { head: { baseUrl: 'https://toko.example.com/serum/' } },
+    });
+    expect(result.files).toEqual(expect.arrayContaining(['index.html', 'assets/og.png']));
+    expect(result.assetFailures).toEqual([]);
+    const html = strFromU8(unzipSync(result.archive)['index.html']);
+    expect(html).toContain('<html lang="id-ID">');
+    expect(html).toContain('<meta property="og:image" content="https://toko.example.com/serum/assets/og.png">');
+    expect(html).toMatch(/<link rel="icon" href="assets\/[^"]+\.png">/);
+    expect(html).not.toContain('blob:');
+  });
+
+  it('leaves og:image out when there is no baseUrl to make it absolute', async () => {
+    const diagnostics: string[] = [];
+    const result = await buildStaticSiteArchive(seoPage(), {
+      assets: { 'og-1': PNG },
+      fetchAsset: async () => ({ data: PNG }),
+      htmlOptions: { onHeadDiagnostics: (list) => diagnostics.push(...list.map((d) => d.code)) },
+    });
+    const html = strFromU8(unzipSync(result.archive)['index.html']);
+    expect(html).not.toContain('og:image');
+    expect(diagnostics).toEqual(['HEAD_IMAGE_NOT_ABSOLUTE']);
+  });
+});

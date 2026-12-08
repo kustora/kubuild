@@ -17,10 +17,14 @@ import { collectAnimationStylesCss } from './animation.js';
 import { themeToCssDeclarations } from './theme.js';
 import {
   buildEffectManifest,
+  buildHeadTags,
+  renderHeadTags,
   sanitizeHtml,
   EFFECT_MANIFEST_ELEMENT_ID,
   EFFECT_NODE_ATTRIBUTE,
+  type BuildHeadTagsOptions,
   type EffectRegistry,
+  type HeadTagDiagnostic,
   type SkippedManifestEffect,
 } from '@kubuild/core';
 
@@ -59,8 +63,16 @@ export interface GenerateCssOptions {
 export interface StandaloneHtmlOptions {
   htmlOptions?: GenerateHtmlOptions;
   cssOptions?: GenerateCssOptions;
-  /** Custom language attribute for <html>. Defaults to 'en'. */
+  /** Language attribute for <html>. Defaults to `metadata.seo.locale`, then 'en'. */
   lang?: string;
+  /**
+   * SEO/social head tags (STORA-664), built with `buildHeadTags`: resolved asset URLs for
+   * `metadata.seo.ogImage`/`favicon`, the `baseUrl` that makes relative image URLs absolute,
+   * and host defaults.
+   */
+  head?: BuildHeadTagsOptions;
+  /** Receives head tags that were left out (unresolved asset, relative og:image, bad URL). */
+  onHeadDiagnostics?: (diagnostics: HeadTagDiagnostic[]) => void;
   /**
    * Ship the document's effects (parallax, ...) with the page. Effects are resolved against
    * `registry` at export time; without this option the page is HTML + CSS only.
@@ -658,18 +670,18 @@ export function generateStandaloneHtml(
   doc: PageDocument,
   options: StandaloneHtmlOptions = {},
 ): string {
-  const title = escapeHtml(doc.metadata?.title || 'KUBUILD Page');
-  const description = doc.metadata?.description ? escapeAttr(doc.metadata.description) : '';
-  const author = doc.metadata?.author ? escapeAttr(doc.metadata.author) : '';
-  const lang = options.lang || 'en';
+  const head = buildHeadTags(doc, options.head);
+  if (head.diagnostics.length > 0) options.onHeadDiagnostics?.(head.diagnostics);
+  const headTags = head.tags.some((tag) => tag.tag === 'title')
+    ? head.tags
+    : [{ tag: 'title' as const, attributes: {}, content: 'KUBUILD Page' }, ...head.tags];
+  const lang = escapeAttr(options.lang || head.lang || 'en');
 
   const runtime = options.effects ? buildRuntimeScripts(doc, options.effects) : null;
 
   const css = escapeStyleElementContent(generateDocumentCss(doc, options.cssOptions));
   const html = generateSemanticHtml(doc, { ...options.htmlOptions, runtimeNodeIds: runtime?.nodeIds });
 
-  const metaDescription = description ? `  <meta name="description" content="${description}">\n` : '';
-  const metaAuthor = author ? `  <meta name="author" content="${author}">\n` : '';
   const scripts = runtime ? `\n${runtime.scripts}` : '';
 
   return `<!DOCTYPE html>
@@ -677,8 +689,8 @@ export function generateStandaloneHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
-${metaDescription}${metaAuthor}  <style>
+${renderHeadTags(headTags, '  ')}
+  <style>
 ${css}
   </style>
 </head>

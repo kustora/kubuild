@@ -380,6 +380,21 @@ export interface DocumentMetadata {
   version: string;
   custom?: Record<string, unknown>;
   tracking?: TrackingConfig;
+  seo?: SeoMetadata;
+}
+
+/** Absolute http(s) URL, host `asset:` URI, or asset reference (STORA-663). */
+export type SeoImageSource = string | AssetReference;
+
+export interface SeoMetadata {
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: SeoImageSource;
+  canonicalUrl?: string;
+  noindex?: boolean;
+  favicon?: SeoImageSource;
+  locale?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
 }
 
 export interface PageDocument {

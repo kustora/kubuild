@@ -30,7 +30,7 @@ export const PAGE_DOCUMENT_JSON_SCHEMA_V1 = {
       type: 'string',
       pattern: '^\\d+(\\.\\d+)*$',
       description: 'Schema version of the document',
-      default: '1.4.0',
+      default: '1.5.0',
     },
     metadata: {
       $ref: '#/definitions/documentMetadata',
@@ -528,6 +528,33 @@ export const PAGE_DOCUMENT_JSON_SCHEMA_V1 = {
         custom: {
           type: 'object',
         },
+        seo: {
+          $ref: '#/definitions/seoMetadata',
+        },
+      },
+      additionalProperties: false,
+    },
+    seoImageSource: {
+      description:
+        'Image for SEO/social tags: an absolute http(s) URL, a host asset: URI or an asset reference (resolved by the host).',
+      oneOf: [
+        { type: 'string', maxLength: 2048, pattern: '^[hH][tT][tT][pP][sS]?://' },
+        { type: 'string', maxLength: 2048, pattern: '^[aA][sS][sS][eE][tT]:[^\\s"\'<>]+$' },
+        { $ref: '#/definitions/assetReference' },
+      ],
+    },
+    seoMetadata: {
+      type: 'object',
+      description: 'SEO & social sharing fields (schema 1.5.0). Fallbacks (ogTitle <- title, ...) are applied at render time.',
+      properties: {
+        ogTitle: { type: 'string', maxLength: 300 },
+        ogDescription: { type: 'string', maxLength: 1000 },
+        ogImage: { $ref: '#/definitions/seoImageSource' },
+        canonicalUrl: { type: 'string', maxLength: 2048, pattern: '^[hH][tT][tT][pP][sS]?://' },
+        noindex: { type: 'boolean' },
+        favicon: { $ref: '#/definitions/seoImageSource' },
+        locale: { type: 'string', pattern: '^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$' },
+        twitterCard: { type: 'string', enum: ['summary', 'summary_large_image'] },
       },
       additionalProperties: false,
     },

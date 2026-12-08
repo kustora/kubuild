@@ -16,6 +16,7 @@ import {
   NodeSchema,
   RootPageNodeSchema,
   DocumentMetadataSchema,
+  SeoMetadataSchema,
   PageDocumentSchema,
   ArtboardSchema,
   ProjectDocumentSchema,
@@ -153,6 +154,7 @@ describe('STORA-552: @kubuild/schema/types mirrors z.infer', () => {
   it('document', () => {
     expectTypeOf<Pure.Node>().toEqualTypeOf<z.infer<typeof NodeSchema>>();
     expectTypeOf<Pure.RootPageNode>().toEqualTypeOf<z.infer<typeof RootPageNodeSchema>>();
+    expectTypeOf<Pure.SeoMetadata>().toEqualTypeOf<z.infer<typeof SeoMetadataSchema>>();
     expectTypeOf<Pure.DocumentMetadata>().toEqualTypeOf<z.infer<typeof DocumentMetadataSchema>>();
     expectTypeOf<Pure.PageDocument>().toEqualTypeOf<z.infer<typeof PageDocumentSchema>>();
     expectTypeOf<Pure.Artboard>().toEqualTypeOf<z.infer<typeof ArtboardSchema>>();

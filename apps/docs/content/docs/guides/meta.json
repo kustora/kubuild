@@ -14,6 +14,7 @@
     "assets",
     "export-import",
     "static-html-export",
+    "seo-head",
     "html-import"
   ],
   "defaultOpen": true

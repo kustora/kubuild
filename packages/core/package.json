@@ -26,6 +26,16 @@
         "types": "./dist/effects/manifest-format.d.cts",
         "default": "./dist/effect-manifest.cjs"
       }
+    },
+    "./head": {
+      "import": {
+        "types": "./dist/head/head-tags.d.ts",
+        "default": "./dist/head.js"
+      },
+      "require": {
+        "types": "./dist/head/head-tags.d.cts",
+        "default": "./dist/head.cjs"
+      }
     }
   },
   "files": [
