@@ -29,12 +29,11 @@ import { CHECKOUT_DEMO_BLOCK, PLAYGROUND_FIELD_CONTROLS, registerCheckoutDemo } 
 const PLAYGROUND_BLOCKS = [...HOST_BLOCKS, CHECKOUT_DEMO_BLOCK];
 
 /** `?canvas=scroll` (optionally `&zoom=1`) tries the web-page style canvas (STORA-676). */
-const PLAYGROUND_CANVAS_CONFIG = (() => {
-  if (typeof window === 'undefined') return undefined;
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('canvas') !== 'scroll') return undefined;
-  return { canvas: { navigation: 'scroll' as const, allowZoom: params.get('zoom') === '1' } };
-})();
+const PLAYGROUND_CANVAS_CONFIG = {
+  canvas:{
+    navigation: "scroll"
+  }
+}
 import { SAMPLE_HTML_TEMPLATES } from './sample-html-templates';
 import { parallaxDemoDocument } from './parallax-demo';
 import { animationDemoDocument } from './animation-demo';
