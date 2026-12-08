@@ -5,7 +5,7 @@
 **Document Type:** Sprint & Backlog Tasks (Jira Format)
 **Feature Focus:** SEO & SSR halaman publik, kontrol inspector dari host (product picker), tracking dari komponen kustom, embedding editor di host Vite + Tailwind v4, akurasi docs
 **Key Convention:** `STORA-663` s/d `STORA-674`
-**Status:** Draft perencanaan — semua To Do
+**Status:** Berjalan — STORA-668 Done, sisanya To Do
 **Sumber:** Rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA `plus-web`, Tailwind v4, halaman publik di-prerender saat terbit), 2026-12-02. Klaim file:line mengacu ke `main` @ `7ff8b0f`.
 
 ---
@@ -159,7 +159,7 @@ Rilis per gelombang lewat changeset. Host mengunci versi persis (`0.14.0`, bukan
 - **Description:** Tambah tipe `'custom'` ke `ComponentFieldDefinition.type` (`packages/components/src/registry.ts:8`) dengan `control: string` (id kontrol, mis. `'productPicker'`). `@kubuild/components` tidak bergantung ke React, jadi komponen kontrol tidak disimpan di definisi. Host mendaftarkannya di editor: `<KubuildEditor customFieldControls={{ productPicker: ProductPicker }} />`, dengan tipe `React.ComponentType<CustomFieldControlProps>` dan `CustomFieldControlProps = { value, onChange(value), field, node, document, locale, readOnly }` di `@kubuild/editor`. Inspector merender komponen host di tempat field biasa. Nilai tetap JSON-serializable dan divalidasi `validateProps` milik definisi. Ini subset kecil dari "Custom Inspector Sectors & Controls" di `docs/TASKS_CUSTOM_COMPONENTS_PLUGINS.md`; kerjakan tanpa menunggu seluruh sistem plugin.
   Kasus host: `custom.checkout` dengan field `productIds` (picker yang mengambil katalog dari API host, bisa cari/paginasi), `variantMode`, `paymentMethods`.
 - **Priority:** Highest
-- **Status:** To Do
+- **Status:** Done (2026-12-08). Catatan implementasi: `readOnly` tidak dimasukkan ke `CustomFieldControlProps` karena editor belum punya konsep field terkunci (menyusul bersama penguncian field di STORA-666). `onChange` mengembalikan `{ success, error? }`. Diagnostik baru `UNKNOWN_FIELD_CONTROL` / `FIELD_CONTROL_ERROR` (`FieldControlDiagnostic` di `@kubuild/core`). Contoh: `apps/stora-playground/src/checkout-demo.tsx`.
 - **Package:** `@kubuild/components`, `@kubuild/editor`
 - **Dependencies:** None
 - **Acceptance Criteria:**

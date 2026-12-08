@@ -24,6 +24,9 @@ import { animationPlugins } from '@kubuild/plugin-animation';
 import { parallaxPlugins } from '@kubuild/plugin-parallax';
 import { PageDocument, TemplateRecord, starterPageFixture } from '@kubuild/schema';
 import { HOST_BLOCKS, PLAYGROUND_TEMPLATES } from './host-integration';
+import { CHECKOUT_DEMO_BLOCK, PLAYGROUND_FIELD_CONTROLS, registerCheckoutDemo } from './checkout-demo';
+
+const PLAYGROUND_BLOCKS = [...HOST_BLOCKS, CHECKOUT_DEMO_BLOCK];
 import { SAMPLE_HTML_TEMPLATES } from './sample-html-templates';
 import { parallaxDemoDocument } from './parallax-demo';
 import { animationDemoDocument } from './animation-demo';
@@ -235,7 +238,7 @@ export function App() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const actionsDropdownRef = useRef<HTMLDivElement>(null);
   const sampleDropdownRef = useRef<HTMLDivElement>(null);
-  const registry = useMemo(() => createDefaultComponentRegistry(), []);
+  const registry = useMemo(() => registerCheckoutDemo(createDefaultComponentRegistry()), []);
   // Detached component surfaces (modals/drawers) live in the editor store; Preview needs
   // them so a trigger on the page can actually open its overlay here.
   const componentArtboards = useEditorStore((state) => state.componentArtboards);
@@ -1001,7 +1004,7 @@ export function App() {
             ref={editorRef}
             mode={editorMode}
             onModeChange={setEditorMode}
-            blocks={HOST_BLOCKS}
+            blocks={PLAYGROUND_BLOCKS}
             templates={PLAYGROUND_TEMPLATES}
             onSave={handleSave}
             onDirtyChange={setIsDirty}
@@ -1024,6 +1027,7 @@ export function App() {
             onChange={handleDocChange}
             registry={registry}
             effects={effectRegistry}
+            customFieldControls={PLAYGROUND_FIELD_CONTROLS}
             context={renderContext}
             ai={aiConfig}
             className="h-full"

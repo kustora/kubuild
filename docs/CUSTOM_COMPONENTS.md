@@ -29,6 +29,7 @@ const productCardDefinition: ComponentDefinition = {
 - `category: 'custom'` marks it as host-provided (used by `extractComponentRequirements`, see §3).
 - `propFields` is the inspector-metadata contract — a host editor UI can render property controls generically from this without special-casing your type.
 - `validateProps` is the prop-schema contract — return `true`, `false`, or a `string[]` of error messages.
+- A field the built-in inputs can't edit (e.g. a product picker backed by your API) uses `type: 'custom'` + `control: '<id>'`; pass the React control to `KubuildEditor` as `customFieldControls={{ '<id>': Control }}` (STORA-668). Only the JSON value lands in the document. See the docs site guide "Host-provided controls".
 - `capabilities` declares which host-provided runtime contracts (see `@kubuild/core`'s `AssetProvider`/`ActionRegistry`/`RuntimeContext` from STORA-015) this component needs to fully function. Names are free-form strings agreed between the host and its own component code — `kubuild` itself never reads them at runtime, only surfaces them for compatibility checks (§3).
 
 ## 2. Register it

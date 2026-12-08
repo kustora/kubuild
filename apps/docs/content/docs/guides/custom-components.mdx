@@ -400,7 +400,9 @@ export interface ComponentFieldDefinition {
     | 'image'     // Asset manager URL selector
     | 'action'    // Event trigger and action builder
     | 'datetime'  // Date and timestamp selector
-    | 'json';     // Formatted JSON object editor
+    | 'json'      // Formatted JSON object editor
+    | 'custom';   // Control supplied by the host app (see below)
+  control?: string; // Host control id, required for type: 'custom'
   defaultValue?: unknown;
   options?: Array<{ label: string; value: unknown }>;
   description?: string;
@@ -538,6 +540,37 @@ export const pricingCardDefinition: ComponentDefinition = {
 <Callout type="tip" title="Dynamic Prop Interpolation">
 Props configured via `propFields` automatically support KUBUILD's dynamic variable system. An author can type `Hello, {{ user.name }}!` into any string or textarea control, and `@kubuild/renderer` will resolve it at runtime.
 </Callout>
+
+### Host-provided controls (`type: 'custom'`)
+
+When a built-in input is not enough — for example "pick products from my catalog API" — declare the field as `type: 'custom'` with a `control` id, and give the editor a React component for that id through `customFieldControls`:
+
+```tsx
+import { KubuildEditor, type CustomFieldControlProps } from '@kubuild/editor';
+
+registry.register({
+  type: 'custom.checkout',
+  label: 'Checkout',
+  category: 'custom',
+  defaultProps: { productIds: [] },
+  propFields: [{ name: 'productIds', label: 'Products', type: 'custom', control: 'productPicker' }],
+  validateProps: (props) =>
+    Array.isArray(props.productIds) ? true : ['productIds must be an array.'],
+});
+
+function ProductPicker({ value, onChange }: CustomFieldControlProps) {
+  // Fetch your catalog, render search + checkboxes, then:
+  // const result = onChange(nextIds); // { success, error? }
+  return null;
+}
+
+<KubuildEditor registry={registry} customFieldControls={{ productPicker: ProductPicker }} />;
+```
+
+- The control receives `value`, `onChange`, `field`, `node`, `document` and `locale`. `onChange` commits through `UPDATE_PROPS`, so the change is undoable and checked by `validateProps`; it returns `{ success, error? }`.
+- Only the value is stored in the document, and it must be JSON-serializable. The control component lives in the editor only — not in the definition, the document or the renderer — so `@kubuild/components` stays React-free and documents stay portable.
+- If the `control` id is not registered (or a definition omits it), the inspector shows the value as read-only JSON and reports an `UNKNOWN_FIELD_CONTROL` diagnostic to `onDiagnostic`. A control that throws is caught per field and reported as `FIELD_CONTROL_ERROR`.
+- A bare `InspectorPanel` takes the same map as its `customFieldControls` prop.
 
 ---
 
