@@ -31,6 +31,7 @@ Tidak termasuk MVP: CMS lengkap, auth, database platform, marketplace, arbitrary
 | 10   | AI provider & in-editor assistant | AI chat, prompt-to-page, dan enhance-selection ter-embed di editor lewat command engine, tanpa mengubah manual editing sebagai jalur utama. |
 | 11   | Host integration feedback | Host (funnel builder) dapat menyuplai blocks/templates, menyimpan via `onSave`, merender halaman responsif, dan memakai komponen konversi tanpa workaround. |
 | 12   | Effects & static export | Node dapat membawa efek runtime (parallax, scroll-linked) dari plugin host yang bisa diedit, di-preview, dipasang AI, dan ikut ke export HTML statis tanpa kode di dokumen. |
+| 13   | Gurita+ integration (sales page + checkout) | Host dapat prerender + hydrate halaman publik dengan head SEO/social, memakai kontrol inspector dan tracking dari blok kustom, dan meng-embed editor di Vite + Tailwind v4. Detail: `docs/TASKS_GURITA_PLUS_INTEGRATION.md`. |
 
 ---
 
@@ -1958,6 +1959,21 @@ Ringkasan status: **9 Done**, **0 In Progress**, **3 To Do** (total 12).
 - **Acceptance Criteria:**
   - Tidak ada `eval` atau expressions Lottie di bundle; URL animasi hanya boleh berupa asset dokumen atau https.
   - Runtime Lottie hanya dimuat oleh halaman yang memakainya (tidak memperbesar `kubuild-runtime.js` untuk semua halaman).
+
+---
+
+# Phase 13 — Gurita+ Integration (Sales Page + Checkout)
+
+Sumber: rencana integrasi KUBUILD `0.13.0` sebagai page builder Gurita+ (host: NestJS + React/Vite SPA, Tailwind v4, halaman publik di-prerender saat terbit lalu di-hydrate), 2026-12-02. Epic `EPIC-66` s/d `EPIC-69`, key `STORA-663` s/d `STORA-674`. Detail task, AC, dan urutan pengerjaan ada di **`docs/TASKS_GURITA_PLUS_INTEGRATION.md`**; tidak diduplikasi di sini.
+
+| Epic Key | Epic Name | Package Target | Task | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **EPIC-66** | Halaman Publik: SEO & SSR | `@kubuild/schema`, `@kubuild/core`, `@kubuild/renderer`, `@kubuild/editor` | STORA-663 – STORA-667 | 0/5 Done |
+| **EPIC-67** | Blok Commerce dari Host | `@kubuild/components`, `@kubuild/editor`, `@kubuild/renderer` | STORA-668 – STORA-670 | 0/3 Done |
+| **EPIC-68** | Embedding di Host (Vite + Tailwind v4) | `@kubuild/editor`, `apps/docs` | STORA-671 – STORA-673 | 0/3 Done |
+| **EPIC-69** | Akurasi Dokumentasi | `apps/docs` | STORA-674 | 0/1 Done |
+
+Ringkasan status: **0 Done**, **0 In Progress**, **12 To Do** (total 12). STORA-672 bergantung pada STORA-539 (Phase 11, In Progress).
 
 ---
 
